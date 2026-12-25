@@ -1,0 +1,4 @@
+<nav class="dhshei-shoplist">
+  <button type="button" data-action="create"><i class="fa-solid fa-plus"></i> {{localize "DHSHEI.Shop.create"}}</button>
+  {{#each shops}}<button type="button" data-action="choose" data-id="{{id}}" class="{{#if active}}active{{/if}}" {{#if active}}aria-current="true"{{/if}}>{{name}}</button>{{/each}}
+</nav>

@@ -9,6 +9,16 @@ Vaults, chests and rewards for the Foundryborne Daggerheart system on Foundry VT
 - **Ledger** (GM): every transfer, each reversible.
 - Gold follows the system's currency settings; paying breaks larger units and returns change.
 
+## Shops (GM, from the Actors tab)
+
+- Create, rename, copy and delete shops. Each is a journal entry that players have no permission on.
+- **Search and add items** opens its own window: filters with counts, saved searches, select or add all matches.
+- Stock: edit quantity and price per row or for a selection. An empty quantity is unlimited; an empty price uses the default.
+- Set your own price table under **Default prices and quantities**. It ships empty.
+- After editing a compendium, use the search window's rebuild button.
+
+Not yet: buying and selling, shop multipliers, dispositions.
+
 ## Develop and test locally
 
 ```powershell

@@ -1,20 +1,123 @@
 {
-  "TYPES": { "Actor": { "dhshei.vault": "Vault or chest" } },
+  "TYPES": {
+    "Actor": {
+      "dhshei.vault": "Vault or chest"
+    }
+  },
   "DHSHEI": {
     "Gold": "Gold",
     "Transfer": {
-      "title": "Transfer", "from": "From", "to": "To", "send": "Transfer",
-      "reward": "Reward (new items and gold)", "discard": "Nowhere (discard)",
-      "drop": "Drop weapons, armor, consumables or loot here", "remove": "Remove",
-      "noItems": "No items", "notInventory": "Only weapons, armor, consumables and loot can be transferred."
+      "title": "Transfer",
+      "from": "From",
+      "to": "To",
+      "send": "Transfer",
+      "reward": "Reward (new items and gold)",
+      "discard": "Nowhere (discard)",
+      "drop": "Drop weapons, armor, consumables or loot here",
+      "remove": "Remove",
+      "noItems": "No items",
+      "notInventory": "Only weapons, armor, consumables and loot can be transferred."
     },
-    "Vault": { "sheet": "Vault sheet", "name": "Name", "empty": "This vault holds no items.", "deposit": "Deposit", "withdraw": "Withdraw" },
-    "Ledger": { "title": "Ledger", "reverse": "Reverse", "confirm": "Move these items and gold back?", "empty": "No transfers yet." },
+    "Vault": {
+      "sheet": "Vault sheet",
+      "name": "Name",
+      "empty": "This vault holds no items.",
+      "deposit": "Deposit",
+      "withdraw": "Withdraw"
+    },
+    "Ledger": {
+      "title": "Ledger",
+      "reverse": "Reverse",
+      "confirm": "Move these items and gold back?",
+      "empty": "No transfers yet."
+    },
     "Result": {
-      "ok": "Transfer complete.", "empty": "Choose items or gold to transfer.", "invalid": "That transfer is not possible.",
-      "missingItem": "An item is no longer there.", "notEnough": "There are not that many items.", "notEnoughGold": "Not enough gold, or no unit is enabled for the change.",
-      "denied": "You need ownership of both sides.", "failed": "The transfer failed. The GM can see why in the console.",
-      "noGM": "A GM must be connected to transfer.", "timeout": "No answer from the GM yet. Check both inventories before trying again."
+      "ok": "Transfer complete.",
+      "empty": "Choose items or gold to transfer.",
+      "invalid": "That transfer is not possible.",
+      "missingItem": "An item is no longer there.",
+      "notEnough": "There are not that many items.",
+      "notEnoughGold": "Not enough gold, or no unit is enabled for the change.",
+      "denied": "You need ownership of both sides.",
+      "failed": "The transfer failed. The GM can see why in the console.",
+      "noGM": "A GM must be connected to transfer.",
+      "timeout": "No answer from the GM yet. Check both inventories before trying again."
+    },
+    "Shop": {
+      "title": "Shops",
+      "folder": "Shops (Daggerheart Trade)",
+      "create": "New shop",
+      "rename": "Rename",
+      "duplicate": "Copy",
+      "delete": "Delete shop",
+      "confirmDelete": "Delete this shop and its stock list?",
+      "none": "Create a shop to start stocking.",
+      "addItems": "Search and add items",
+      "filter": "Filter stock (name, type, t2)",
+      "value": "Value",
+      "setQuantity": "Set quantity",
+      "unlimited": "Unlimited",
+      "setPrice": "Set price",
+      "factor": "Price × value",
+      "defaultPrice": "Default price",
+      "remove": "Remove",
+      "confirmRemove": "Remove this many entries from the shop:",
+      "quantity": "Quantity",
+      "price": "Price",
+      "emptyStock": "Nothing stocked. Use the search, or drag items here.",
+      "selectFirst": "Select entries first.",
+      "enterValue": "Enter a value of 0 or more."
+    },
+    "Picker": {
+      "title": "Item search",
+      "world": "World",
+      "addingTo": "Adding to:",
+      "saved": "Saved searches",
+      "save": "Save search",
+      "forget": "Delete search",
+      "reload": "Rebuild item index",
+      "search": "Name contains (-word excludes)",
+      "untiered": "Tier filter keeps consumables and loot",
+      "hideStocked": "Hide stocked",
+      "clear": "Clear filters",
+      "matches": "matches",
+      "selected": "selected",
+      "selectAll": "Select all matches",
+      "selectNone": "Clear selection",
+      "previous": "Previous page",
+      "next": "Next page",
+      "add": "Add",
+      "stocked": "Already stocked",
+      "addSelected": "Add selected",
+      "addAll": "Add all matches",
+      "preview": "Add items",
+      "willAdd": "items will be added to",
+      "skipped": "already stocked are skipped.",
+      "added": "items added.",
+      "nothingNew": "Nothing new to add."
+    },
+    "Facet": {
+      "type": "Type",
+      "tier": "Tier",
+      "source": "Source",
+      "trait": "Trait",
+      "range": "Range",
+      "damage": "Damage type",
+      "burden": "Burden",
+      "features": "Feature"
+    },
+    "Column": {
+      "name": "Name",
+      "type": "Type",
+      "tier": "Tier",
+      "source": "Source",
+      "trait": "Trait",
+      "range": "Range"
+    },
+    "Defaults": {
+      "title": "Default prices and quantities",
+      "prices": "Price per item",
+      "quantities": "Quantity when added"
     }
   }
 }

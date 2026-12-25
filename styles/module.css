@@ -8,3 +8,28 @@
 .dhshei .dhshei-gold > * { flex: 1; }
 .dhshei .dhshei-drop { border: 2px dashed currentColor; padding: 0.75rem; text-align: center; margin: 0; }
 .dhshei .dhshei-actions, .dhshei-directory { display: flex; gap: 0.5rem; width: 100%; }
+
+.dhshei-shops .window-content, .dhshei-picker .window-content {
+  display: grid; grid-template-columns: 13rem minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.5rem; overflow: hidden;
+}
+.dhshei-shops [data-application-part="list"] { grid-row: 1 / 3; overflow-y: auto; }
+.dhshei-picker [data-application-part="search"] { grid-column: 1 / 3; }
+.dhshei-picker [data-application-part="facets"] { overflow-y: auto; }
+.dhshei-shops [data-application-part="stock"], .dhshei-picker [data-application-part="results"] { min-height: 0; }
+.dhshei .dhshei-main { display: flex; flex-direction: column; gap: 0.25rem; height: 100%; min-height: 0; }
+.dhshei .dhshei-scroll { flex: 1; overflow: auto; }
+.dhshei .dhshei-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-bottom: 0.25rem; }
+.dhshei .dhshei-row button, .dhshei th button { width: auto; flex: 0 0 auto; }
+.dhshei .dhshei-row input[type="search"] { flex: 1; min-width: 10rem; }
+.dhshei .dhshei-row input[name="bulk"] { flex: 0 0 6rem; }
+.dhshei .dhshei-row h3 { flex: 1; margin: 0; }
+.dhshei .dhshei-shoplist { display: flex; flex-direction: column; gap: 0.25rem; }
+.dhshei .dhshei-shoplist .active { outline: 2px solid currentColor; font-weight: bold; }
+.dhshei .dhshei-facets label { display: flex; align-items: center; gap: 0.25rem; }
+.dhshei .dhshei-facets label span { flex: 1; }
+.dhshei table { margin: 0; }
+.dhshei thead th { position: sticky; top: 0; background: var(--background, Canvas); }
+.dhshei td img { vertical-align: middle; border: 0; }
+.dhshei td input[type="number"] { width: 5rem; }
+.dhshei tr.stocked { opacity: 0.55; }
+.dhshei-defaults .window-content { overflow-y: auto; }

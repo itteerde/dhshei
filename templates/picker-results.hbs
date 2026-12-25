@@ -1,0 +1,32 @@
+<section class="dhshei-main">
+  <div class="dhshei-row dhshei-chips">
+    {{#each chips}}<button type="button" data-action="chip" data-key="{{key}}" data-value="{{value}}">{{label}} <i class="fa-solid fa-xmark"></i></button>{{/each}}
+  </div>
+  <div class="dhshei-row">
+    <span>{{total}} {{localize "DHSHEI.Picker.matches"}}, {{selectedCount}} {{localize "DHSHEI.Picker.selected"}}</span>
+    <button type="button" data-action="selectAll">{{localize "DHSHEI.Picker.selectAll"}}</button>
+    <button type="button" data-action="selectNone">{{localize "DHSHEI.Picker.selectNone"}}</button>
+    <button type="button" data-action="page" data-step="-1" aria-label="{{localize "DHSHEI.Picker.previous"}}">‹</button>
+    <span>{{page}} / {{pages}}</span>
+    <button type="button" data-action="page" data-step="1" aria-label="{{localize "DHSHEI.Picker.next"}}">›</button>
+  </div>
+  <div class="dhshei-scroll">
+    <table>
+      <thead><tr><th></th>{{#each columns}}<th><button type="button" data-action="sort" data-key="{{key}}">{{label}} {{arrow}}</button></th>{{/each}}<th></th></tr></thead>
+      <tbody>
+        {{#each rows}}
+        <tr draggable="true" data-uuid="{{uuid}}" class="{{#if stocked}}stocked{{/if}}">
+          <td><input type="checkbox" data-select="{{uuid}}" {{#if selected}}checked{{/if}} aria-label="{{name}}"></td>
+          <td><img src="{{img}}" alt="" width="24" height="24"> <a class="content-link" data-link data-uuid="{{uuid}}" data-type="Item">{{name}}</a></td>
+          <td>{{type}}</td><td>{{tier}}</td><td>{{source}}</td><td>{{trait}}</td><td>{{range}}</td>
+          <td>{{#if stocked}}<i class="fa-solid fa-check" title="{{localize "DHSHEI.Picker.stocked"}}"></i>{{else}}<button type="button" data-action="addOne" data-uuid="{{uuid}}" aria-label="{{localize "DHSHEI.Picker.add"}} {{name}}">+</button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  <div class="dhshei-row">
+    <button type="button" data-action="addSelected">{{localize "DHSHEI.Picker.addSelected"}} ({{selectedCount}})</button>
+    <button type="button" data-action="addAll">{{localize "DHSHEI.Picker.addAll"}} ({{matching}})</button>
+  </div>
+</section>

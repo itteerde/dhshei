@@ -28,7 +28,24 @@ declare global {
     setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
   }
 
+  interface FoundryJournal {
+    id: string; name: string;
+    getFlag(scope: string, key: string): unknown;
+    update(changes: Record<string, unknown>): Promise<unknown>;
+    delete(): Promise<unknown>;
+  }
+  interface FoundryIndexEntry { uuid: string; name: string; img: string; type: string; system?: Record<string, unknown> }
+  interface FoundryPack { documentName: string; title: string; getIndex(options: { fields: string[] }): Promise<Iterable<FoundryIndexEntry>> }
+  type Labelled = Record<string, { label?: string }>;
+
+  /** v14 operator that deletes a data key. */
+  const _del: unknown;
+
   const game: {
+    journal: FoundryCollection<FoundryJournal>;
+    items: FoundryCollection<FoundryItem>;
+    packs: FoundryCollection<FoundryPack>;
+    folders: FoundryCollection<{ id: string; type: string; getFlag(scope: string, key: string): unknown }>;
     system: { id: string; settings: { homebrew: { currency: Record<string, { enabled: boolean; label: string }> } } };
     user: FoundryUser;
     users: { activeGM: FoundryUser | null };
@@ -48,13 +65,23 @@ declare global {
     on(hook: string, fn: (...args: never[]) => void): void;
   };
 
-  const CONFIG: { Actor: { dataModels: Record<string, unknown>; documentClass: unknown } };
+  const CONFIG: {
+    Actor: { dataModels: Record<string, unknown>; documentClass: unknown };
+    JournalEntry: { documentClass: { create(data: object): Promise<{ id: string }> } };
+    Folder: { documentClass: { create(data: object): Promise<{ id: string }> } };
+    DH?: {
+      ACTOR: { abilities: Labelled };
+      GENERAL: { range: Labelled; damageTypes: Labelled; burden: Labelled };
+      ITEM: { allWeaponFeatures(): Labelled; allArmorFeatures(): Labelled };
+    };
+  };
 
   function fromUuid(uuid: string): Promise<unknown>;
 
   interface FoundryApplication {
     element: HTMLElement;
-    render(options?: { force?: boolean }): Promise<unknown>;
+    rendered: boolean;
+    render(options?: { force?: boolean; parts?: string[] }): Promise<unknown>;
     close(): Promise<unknown>;
   }
   interface FoundrySheet extends FoundryApplication { actor: FoundryActor }
@@ -67,13 +94,13 @@ declare global {
   namespace foundry {
     const abstract: { TypeDataModel: new (...args: never[]) => object };
     const data: { fields: Record<"NumberField" | "SchemaField", new (...args: unknown[]) => object> };
-    const utils: { randomID(): string; deepClone<T>(value: T): T };
+    const utils: { randomID(): string; deepClone<T>(value: T): T; escapeHTML(value: string): string };
     const documents: { modifyBatch(operations: object[]): Promise<unknown> };
     namespace applications {
       const api: {
         ApplicationV2: ApplicationBase<FoundryApplication>;
         HandlebarsApplicationMixin<T>(base: T): T;
-        DialogV2: { confirm(options: object): Promise<boolean | null> };
+        DialogV2: { confirm(options: object): Promise<boolean | null>; prompt(options: object): Promise<unknown> };
       };
       const sheets: { ActorSheetV2: ApplicationBase<FoundrySheet> };
       const apps: { DocumentSheetConfig: { registerSheet(documentClass: unknown, scope: string, sheet: unknown, options: object): void } };

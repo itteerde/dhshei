@@ -1,0 +1,24 @@
+<header class="dhshei-tools">
+  {{#if shop}}
+  <div class="dhshei-row">
+    <h3>{{shop.name}}</h3>
+    <button type="button" data-action="rename">{{localize "DHSHEI.Shop.rename"}}</button>
+    <button type="button" data-action="duplicate">{{localize "DHSHEI.Shop.duplicate"}}</button>
+    <button type="button" data-action="destroy">{{localize "DHSHEI.Shop.delete"}}</button>
+  </div>
+  <div class="dhshei-row">
+    <button type="button" data-action="addItems"><i class="fa-solid fa-magnifying-glass"></i> {{localize "DHSHEI.Shop.addItems"}}</button>
+    <button type="button" data-action="defaults">{{localize "DHSHEI.Defaults.title"}}</button>
+    <input type="search" name="filter" value="{{text}}" placeholder="{{localize "DHSHEI.Shop.filter"}}" aria-label="{{localize "DHSHEI.Shop.filter"}}">
+  </div>
+  <div class="dhshei-row">
+    <input type="text" inputmode="decimal" name="bulk" placeholder="{{localize "DHSHEI.Shop.value"}}" aria-label="{{localize "DHSHEI.Shop.value"}}">
+    <button type="button" data-action="bulk" data-kind="quantity">{{localize "DHSHEI.Shop.setQuantity"}}</button>
+    <button type="button" data-action="bulk" data-kind="unlimited">{{localize "DHSHEI.Shop.unlimited"}}</button>
+    <button type="button" data-action="bulk" data-kind="price">{{localize "DHSHEI.Shop.setPrice"}}</button>
+    <button type="button" data-action="bulk" data-kind="factor">{{localize "DHSHEI.Shop.factor"}}</button>
+    <button type="button" data-action="bulk" data-kind="reset">{{localize "DHSHEI.Shop.defaultPrice"}}</button>
+    <button type="button" data-action="remove">{{localize "DHSHEI.Shop.remove"}}</button>
+  </div>
+  {{else}}<p>{{localize "DHSHEI.Shop.none"}}</p>{{/if}}
+</header>

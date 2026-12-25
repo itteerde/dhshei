@@ -1,0 +1,18 @@
+<header class="dhshei-tools">
+  <div class="dhshei-row">
+    <strong>{{localize "DHSHEI.Picker.addingTo"}} {{target}}</strong>
+    <select name="saved" aria-label="{{localize "DHSHEI.Picker.saved"}}">
+      <option value="">{{localize "DHSHEI.Picker.saved"}}</option>
+      {{#each saved}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+    </select>
+    <button type="button" data-action="save">{{localize "DHSHEI.Picker.save"}}</button>
+    {{#if hasSaved}}<button type="button" data-action="forget">{{localize "DHSHEI.Picker.forget"}}</button>{{/if}}
+    <button type="button" data-action="reload" title="{{localize "DHSHEI.Picker.reload"}}" aria-label="{{localize "DHSHEI.Picker.reload"}}"><i class="fa-solid fa-rotate"></i></button>
+  </div>
+  <div class="dhshei-row">
+    <input type="search" name="text" value="{{query.text}}" placeholder="{{localize "DHSHEI.Picker.search"}}" aria-label="{{localize "DHSHEI.Picker.search"}}" autofocus>
+    <label><input type="checkbox" name="includeUntiered" {{#if query.includeUntiered}}checked{{/if}}> {{localize "DHSHEI.Picker.untiered"}}</label>
+    <label><input type="checkbox" name="hideStocked" {{#if query.hideStocked}}checked{{/if}}> {{localize "DHSHEI.Picker.hideStocked"}}</label>
+    <button type="button" data-action="clearFilters">{{localize "DHSHEI.Picker.clear"}}</button>
+  </div>
+</header>

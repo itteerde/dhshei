@@ -1,0 +1,28 @@
+<section class="dhshei-main">
+  {{#if shop}}
+  <div class="dhshei-row">
+    <span>{{shown}} / {{total}}, {{selectedCount}} {{localize "DHSHEI.Picker.selected"}}</span>
+    <button type="button" data-action="selectAll">{{localize "DHSHEI.Picker.selectAll"}}</button>
+    <button type="button" data-action="selectNone">{{localize "DHSHEI.Picker.selectNone"}}</button>
+    <button type="button" data-action="page" data-step="-1" aria-label="{{localize "DHSHEI.Picker.previous"}}">‹</button>
+    <span>{{page}} / {{pages}}</span>
+    <button type="button" data-action="page" data-step="1" aria-label="{{localize "DHSHEI.Picker.next"}}">›</button>
+  </div>
+  <div class="dhshei-scroll">
+    <table>
+      <thead><tr><th></th><th>{{localize "DHSHEI.Column.name"}}</th><th>{{localize "DHSHEI.Column.type"}}</th><th>{{localize "DHSHEI.Column.tier"}}</th><th>{{localize "DHSHEI.Shop.quantity"}}</th><th>{{localize "DHSHEI.Shop.price"}} ({{unit}})</th></tr></thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td><input type="checkbox" data-select="{{id}}" {{#if selected}}checked{{/if}} aria-label="{{name}}"></td>
+          <td><img src="{{img}}" alt="" width="24" height="24"> {{name}}</td>
+          <td>{{type}}</td><td>{{tier}}</td>
+          <td><input type="number" min="0" step="1" name="q-{{id}}" data-quantity="{{id}}" value="{{quantity}}" placeholder="∞" aria-label="{{localize "DHSHEI.Shop.quantity"}}"></td>
+          <td><input type="number" min="0" step="{{../step}}" name="p-{{id}}" data-price="{{id}}" value="{{price}}" placeholder="{{fallback}}" aria-label="{{localize "DHSHEI.Shop.price"}}"></td>
+        </tr>
+        {{else}}<tr><td colspan="6">{{localize "DHSHEI.Shop.emptyStock"}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{/if}}
+</section>
