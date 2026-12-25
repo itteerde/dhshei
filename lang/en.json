@@ -1,0 +1,20 @@
+{
+  "TYPES": { "Actor": { "dhshei.vault": "Vault or chest" } },
+  "DHSHEI": {
+    "Gold": "Gold",
+    "Transfer": {
+      "title": "Transfer", "from": "From", "to": "To", "send": "Transfer",
+      "reward": "Reward (new items and gold)", "discard": "Nowhere (discard)",
+      "drop": "Drop weapons, armor, consumables or loot here", "remove": "Remove",
+      "noItems": "No items", "notInventory": "Only weapons, armor, consumables and loot can be transferred."
+    },
+    "Vault": { "sheet": "Vault sheet", "name": "Name", "empty": "This vault holds no items.", "deposit": "Deposit", "withdraw": "Withdraw" },
+    "Ledger": { "title": "Ledger", "reverse": "Reverse", "confirm": "Move these items and gold back?", "empty": "No transfers yet." },
+    "Result": {
+      "ok": "Transfer complete.", "empty": "Choose items or gold to transfer.", "invalid": "That transfer is not possible.",
+      "missingItem": "An item is no longer there.", "notEnough": "There are not that many items.", "notEnoughGold": "Not enough gold, or no unit is enabled for the change.",
+      "denied": "You need ownership of both sides.", "failed": "The transfer failed. The GM can see why in the console.",
+      "noGM": "A GM must be connected to transfer.", "timeout": "No answer from the GM yet. Check both inventories before trying again."
+    }
+  }
+}

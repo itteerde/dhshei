@@ -1,0 +1,14 @@
+<div class="dhshei-body">
+  <input type="text" name="name" value="{{actor.name}}" aria-label="{{localize "DHSHEI.Vault.name"}}" {{#unless actor.isOwner}}disabled{{/unless}}>
+  <dl class="dhshei-gold">{{#each gold}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/each}}</dl>
+  <ul class="dhshei-items">
+    {{#each items}}<li><img src="{{img}}" alt="" width="28" height="28"><span>{{name}}</span><span>× {{quantity}}</span></li>
+    {{else}}<li>{{localize "DHSHEI.Vault.empty"}}</li>{{/each}}
+  </ul>
+  {{#if actor.isOwner}}
+  <div class="dhshei-actions">
+    <button type="button" data-action="deposit">{{localize "DHSHEI.Vault.deposit"}}</button>
+    <button type="button" data-action="withdraw">{{localize "DHSHEI.Vault.withdraw"}}</button>
+  </div>
+  {{/if}}
+</div>

@@ -1,0 +1,10 @@
+.dhshei .dhshei-body { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; min-height: 0; }
+.dhshei .dhshei-items, .dhshei .dhshei-ledger { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
+.dhshei li { display: flex; align-items: center; gap: 0.5rem; }
+.dhshei li > span:first-of-type, .dhshei li > div { flex: 1; }
+.dhshei .dhshei-items input { flex: 0 0 5rem; }
+.dhshei li button { flex: 0 0 auto; width: auto; }
+.dhshei .dhshei-gold { display: flex; gap: 0.5rem; margin: 0; }
+.dhshei .dhshei-gold > * { flex: 1; }
+.dhshei .dhshei-drop { border: 2px dashed currentColor; padding: 0.75rem; text-align: center; margin: 0; }
+.dhshei .dhshei-actions, .dhshei-directory { display: flex; gap: 0.5rem; width: 100%; }

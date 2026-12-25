@@ -1,0 +1,23 @@
+<div class="dhshei-body">
+  <label>{{localize "DHSHEI.Transfer.from"}}
+    <select data-field="from">{{#each from}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+  </label>
+  <label>{{localize "DHSHEI.Transfer.to"}}
+    <select data-field="to">{{#each to}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+  </label>
+  {{#if granting}}<p class="dhshei-drop">{{localize "DHSHEI.Transfer.drop"}}</p>{{/if}}
+  <ul class="dhshei-items">
+    {{#each items}}
+    <li>
+      <span>{{name}}{{#if have}} <small>({{have}})</small>{{/if}}</span>
+      <input type="number" min="0" {{#if have}}max="{{have}}"{{/if}} step="1" value="{{take}}" data-field="line" data-key="{{id}}" aria-label="{{name}}">
+      {{#if ../granting}}<button type="button" data-action="drop" data-key="{{id}}" aria-label="{{localize "DHSHEI.Transfer.remove"}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+    </li>
+    {{else}}<li>{{localize "DHSHEI.Transfer.noItems"}}</li>{{/each}}
+  </ul>
+  <fieldset class="dhshei-gold">
+    <legend>{{localize "DHSHEI.Gold"}}</legend>
+    {{#each gold}}<label>{{label}}<input type="number" min="0" step="1" value="{{value}}" data-field="gold" data-key="{{key}}"></label>{{/each}}
+  </fieldset>
+  <button type="button" data-action="send">{{localize "DHSHEI.Transfer.send"}}</button>
+</div>

@@ -1,0 +1,31 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Stamp version and URLs
+        run: |
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("module.json"));
+            const tag = process.env.GITHUB_REF_NAME;
+            const base = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases`;
+            m.version = tag.replace(/^v/, "");
+            m.manifest = `${base}/latest/download/module.json`;
+            m.download = `${base}/download/${tag}/module.zip`;
+            fs.writeFileSync("module.json", JSON.stringify(m, null, 2) + "\n");
+          '
+      - run: npm run typecheck && npm run lint && npm test && npm run package
+      - run: cd release/dhshei && zip -r ../../module.zip .
+      - run: gh release create "$GITHUB_REF_NAME" module.zip module.json --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

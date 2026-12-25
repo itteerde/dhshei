@@ -1,0 +1,10 @@
+<div class="dhshei-body">
+  <ul class="dhshei-ledger">
+    {{#each entries}}
+    <li>
+      <div><strong>{{from}}</strong> → <strong>{{to}}</strong><br>{{what}}<br><small>{{when}}, {{user}}</small></div>
+      {{#if canReverse}}<button type="button" data-action="reverse" data-id="{{id}}">{{localize "DHSHEI.Ledger.reverse"}}</button>{{/if}}
+    </li>
+    {{else}}<li>{{localize "DHSHEI.Ledger.empty"}}</li>{{/each}}
+  </ul>
+</div>
