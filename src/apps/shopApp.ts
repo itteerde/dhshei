@@ -1,9 +1,10 @@
 import { facetLabel, loadCatalog } from "../adapters/catalog";
-import { createShop, getShop, listShops, readDefaults, readStock, removeEntries, writeEntries } from "../adapters/shopStore";
-import { MODULE_ID, t, template } from "../constants";
+import { createShop, getShop, listShops, readDefaults, readFunds, readStock, removeEntries, writeEntries, writeFunds } from "../adapters/shopStore";
+import { DEFAULT_FUNDS, MODULE_ID, t, template } from "../constants";
 import type { CatalogItem } from "../domain/search";
 import { bulkEdit, defaultPrice, matchesShopText, newEntries, type BulkOperation, type Stock } from "../domain/shop";
 import { askName } from "./askName";
+import { openTableDialog } from "./openTable";
 import { editDefaults } from "./defaultsDialog";
 import { ItemPicker, type PickerTarget } from "./itemPicker";
 import { fromInput, handfulLabel, priceStep, toInput } from "./money";
@@ -20,7 +21,7 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       choose: ShopApp.choose, create: ShopApp.create, rename: ShopApp.rename, duplicate: ShopApp.duplicate, destroy: ShopApp.destroy,
       addItems: ShopApp.addItems, defaults: ShopApp.defaults, selectAll: ShopApp.selectAll, selectNone: ShopApp.selectNone,
-      bulk: ShopApp.bulk, remove: ShopApp.remove, page: ShopApp.page,
+      table: ShopApp.table, bulk: ShopApp.bulk, remove: ShopApp.remove, page: ShopApp.page,
     },
   };
   static PARTS = {
@@ -86,6 +87,8 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ...(await super._prepareContext(options)),
       shops: shops.map((s) => ({ id: s.id, name: s.name, active: s.id === this.#shopId })),
       shop: shop && { name: shop.name },
+      funds: shop ? toInput(readFunds(shop)) : "",
+      unlimitedFunds: !!shop && readFunds(shop) === null,
       text: this.#text,
       unit: handfulLabel(),
       step: priceStep() / 10,
@@ -120,7 +123,12 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #onChange(field: HTMLInputElement): Promise<void> {
     const { select, quantity, price } = field.dataset;
-    if (select !== undefined) {
+    if (field.name === "funds" || field.name === "unlimitedFunds") {
+      const shop = getShop(this.#shopId);
+      if (!shop) return;
+      if (field.name === "unlimitedFunds") await writeFunds(shop, field.checked ? null : DEFAULT_FUNDS);
+      else await writeFunds(shop, fromInput(field.value) ?? 0);
+    } else if (select !== undefined) {
       if (field.checked) this.#selected.add(select);
       else this.#selected.delete(select);
       await this.render({ parts: ["stock"] });
@@ -181,6 +189,9 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
       content: `<p>${t("Shop.confirmDelete")} <strong>${foundry.utils.escapeHTML(shop.name)}</strong></p>`,
     });
     if (sure) await shop.delete();
+  }
+  static async table(this: ShopApp): Promise<void> {
+    if (this.#shopId) await openTableDialog(this.#shopId);
   }
   static async addItems(this: ShopApp): Promise<void> {
     if (this.#shopId) await ItemPicker.open(this.#target());

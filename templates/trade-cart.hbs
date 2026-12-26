@@ -1,0 +1,38 @@
+<section class="dhshei-main dhshei-cart">
+  <div class="dhshei-scroll">
+    <h4>{{localize "DHSHEI.Trade.buying"}}: {{buyTotal}}{{#if gm}} <small>({{localize "DHSHEI.Trade.shopPrice"}} {{shopBuy}})</small>{{/if}}</h4>
+    <ul>
+      {{#each buy}}
+      <li><img src="{{img}}" alt="" width="24" height="24"><span>{{name}} <small>→ {{owner}}</small></span>
+        <input type="number" min="0" step="1" value="{{quantity}}" data-key="{{key}}" name="n-{{key}}" aria-label="{{name}}" {{#unless editable}}disabled{{/unless}}>
+        <small>{{total}}{{#if ../gm}} / {{shopPrice}}{{/if}}</small>
+        {{#if editable}}<button type="button" data-action="remove" data-key="{{key}}" aria-label="{{localize "DHSHEI.Transfer.remove"}} {{name}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</li>
+      {{else}}<li class="dhshei-drop">{{localize "DHSHEI.Trade.dropBuy"}}</li>{{/each}}
+    </ul>
+    <h4>{{localize "DHSHEI.Trade.selling"}}: {{sellTotal}}</h4>
+    <ul>
+      {{#each sell}}
+      <li><img src="{{img}}" alt="" width="24" height="24"><span>{{name}} <small>← {{owner}}</small></span>
+        <input type="number" min="0" step="1" value="{{quantity}}" data-key="{{key}}" name="n-{{key}}" aria-label="{{name}}" {{#unless editable}}disabled{{/unless}}>
+        <small>{{total}}</small>
+        {{#if editable}}<button type="button" data-action="remove" data-key="{{key}}" aria-label="{{localize "DHSHEI.Transfer.remove"}} {{name}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</li>
+      {{else}}<li class="dhshei-drop">{{localize "DHSHEI.Trade.dropSell"}}</li>{{/each}}
+    </ul>
+  </div>
+  <p><strong>{{localize "DHSHEI.Trade.fair"}}: {{net}}</strong>{{#if unpriced}} <small>({{unpriced}} {{localize "DHSHEI.Trade.unpriced"}})</small>{{/if}}</p>
+  {{#if current}}<p>{{localize "DHSHEI.Trade.openQuote"}}: <strong>{{current}}</strong></p>{{/if}}
+  {{#if short}}<p class="dhshei-warning" role="alert">{{localize "DHSHEI.Trade.error.noFunds"}}</p>{{/if}}
+  {{#if open}}
+  <div class="dhshei-row">
+    <select name="direction" aria-label="{{localize "DHSHEI.Trade.direction"}}">
+      <option value="group">{{localize "DHSHEI.Trade.groupPays"}}</option>
+      <option value="merchant" {{#if merchantPays}}selected{{/if}}>{{localize "DHSHEI.Trade.merchantPays"}}</option>
+    </select>
+    <input type="number" min="0" step="{{step}}" name="amount" value="{{amount}}" aria-label="{{localize "DHSHEI.Shop.value"}}"> {{unit}}
+    <button type="button" data-action="quote">{{localize "DHSHEI.Trade.quote"}}</button>
+    {{#if canAccept}}<button type="button" data-action="accept">{{localize "DHSHEI.Trade.accept"}}</button>{{/if}}
+    <button type="button" data-action="cancel">{{localize "DHSHEI.Trade.cancel"}}</button>
+  </div>
+  {{/if}}
+  <ul class="dhshei-history">{{#each quotes}}<li><small>{{who}}: {{#if current}}{{text}}{{else}}<s>{{text}}</s>{{/if}}</small></li>{{/each}}</ul>
+</section>

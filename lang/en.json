@@ -62,7 +62,8 @@
       "price": "Price",
       "emptyStock": "Nothing stocked. Use the search, or drag items here.",
       "selectFirst": "Select entries first.",
-      "enterValue": "Enter a value of 0 or more."
+      "enterValue": "Enter a value of 0 or more.",
+      "funds": "Merchant gold"
     },
     "Picker": {
       "title": "Item search",
@@ -114,6 +115,66 @@
       "title": "Default prices and quantities",
       "prices": "Price per item",
       "quantities": "Quantity when added"
+    },
+    "Trade": {
+      "title": "Trading table",
+      "open": "Open trading table",
+      "participants": "Who takes part",
+      "face": "Face",
+      "replaces": "This replaces the table that is open now.",
+      "nobody": "Choose at least one actor.",
+      "none": "No trading table is open for you.",
+      "close": "Close table",
+      "buyFor": "Buy for",
+      "sellFrom": "Sell from",
+      "emptyShelf": "Nothing in stock matches.",
+      "more": "more: narrow the filter",
+      "buying": "Buying",
+      "selling": "Selling",
+      "shopPrice": "shop asks",
+      "dropBuy": "Drag items from the shop here",
+      "dropSell": "Drag items to sell here",
+      "fair": "Fair market price",
+      "unpriced": "items without a market price, counted as 0",
+      "even": "Even trade",
+      "groupPays": "Group pays",
+      "merchantPays": "Merchant pays",
+      "direction": "Who pays",
+      "openQuote": "Open quote",
+      "quote": "Send quote",
+      "accept": "Accept",
+      "cancel": "Walk away",
+      "status": {
+        "building": "Filling the cart",
+        "quoted": "Quote on the table",
+        "agreed": "Agreed. Settle the payment.",
+        "cancelled": "Cancelled",
+        "done": "Deal complete."
+      },
+      "error": {
+        "denied": "You may not do that.",
+        "closed": "This table is closed.",
+        "unavailable": "An item is no longer available.",
+        "notEnough": "There are not that many.",
+        "invalid": "That is not possible.",
+        "stale": "The cart changed. Check it and try again.",
+        "noQuote": "There is no open quote.",
+        "failed": "It failed. The GM can see why in the console.",
+        "noGM": "A GM must be connected.",
+        "noFunds": "The merchant cannot afford this.",
+        "tooMuch": "That is more than is still owed.",
+        "mismatch": "The shares must add up to the price.",
+        "notEnoughGold": "Not enough gold, or no unit is enabled for the change."
+      },
+      "remaining": "remaining",
+      "dropActor": "Drop actors here (right-click a row to remove)",
+      "addActor": "Add actor",
+      "distributor": "Shares out the gold",
+      "confirm": "Confirm amount",
+      "noPayers": "The GM has not added any actors yet.",
+      "distribute": "Hand out",
+      "removePayer": "Remove from the list",
+      "notPayer": "Only characters, parties and vaults hold gold."
     }
   }
 }

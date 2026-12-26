@@ -2,7 +2,7 @@
  * One JournalEntry per shop, stock in a flag keyed by entry id, so an edit sends only what changed.
  * A shop is a record of references, not an actor full of items.
  */
-import { MODULE_ID } from "../constants";
+import { DEFAULT_FUNDS, MODULE_ID, PAYERS_SETTING } from "../constants";
 import { INITIAL_DEFAULTS, isStockEntry, type Defaults, type Stock } from "../domain/shop";
 
 export const DEFAULTS_SETTING = "shopDefaults";
@@ -33,6 +33,18 @@ export async function createShop(name: string, entries: Stock = {}): Promise<str
   });
   return doc.id;
 }
+
+export function readFunds(shop: FoundryJournal): number | null {
+  const funds = (shop.getFlag(MODULE_ID, "shop") as { funds?: number | null } | undefined)?.funds;
+  return funds === undefined ? DEFAULT_FUNDS : funds;
+}
+export const writeFunds = (shop: FoundryJournal, funds: number | null): Promise<unknown> =>
+  shop.update({ [`flags.${MODULE_ID}.shop.funds`]: funds });
+
+export const readPayers = (): string[] => {
+  const raw = game.settings.get(MODULE_ID, PAYERS_SETTING);
+  return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+};
 
 const path = (id: string): string => `flags.${MODULE_ID}.shop.entries.${id}`;
 

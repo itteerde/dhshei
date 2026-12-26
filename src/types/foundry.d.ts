@@ -90,6 +90,7 @@ declare global {
   type ApplicationBase<T> = new (options?: object) => T & {
     _prepareContext(options: object): Promise<Record<string, unknown>>;
     _onRender(context: object, options: object): Promise<void>;
+    _onFirstRender(context: object, options: object): Promise<void>;
   };
 
   namespace foundry {

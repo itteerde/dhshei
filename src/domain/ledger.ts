@@ -12,6 +12,8 @@ export interface LedgerEntry {
   readonly moved: readonly MovedItem[];
   readonly coins: number;
   readonly reverses: string | null;
+  /** A shop deal: several actors at once, shown as text and not reversible yet. */
+  readonly summary?: string;
 }
 
 export function isEntry(x: unknown): x is LedgerEntry {

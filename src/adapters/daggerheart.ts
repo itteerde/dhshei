@@ -36,6 +36,10 @@ export const holders = (): FoundryActor[] => [...game.actors].filter(isHolder);
 export const inventory = (actor: FoundryActor): FoundryItem[] => [...actor.items].filter((i) => INVENTORY_TYPES.includes(i.type));
 export const isInventoryItem = (item: FoundryItem): boolean => INVENTORY_TYPES.includes(item.type);
 
+/** Only weapons and armor have a tier. */
+export const itemTier = (item: FoundryItem): number | null =>
+  item.type === "weapon" || item.type === "armor" ? Number((item.system as { tier?: number }).tier ?? 1) : null;
+
 export function enabledDenominations(): Denomination[] {
   return DENOMINATIONS.filter((d) => game.system.settings.homebrew.currency[d]?.enabled);
 }

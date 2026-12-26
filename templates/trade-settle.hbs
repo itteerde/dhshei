@@ -1,0 +1,20 @@
+<section class="dhshei-settle">
+  {{#if settling}}
+  <h4>{{#if paying}}{{localize "DHSHEI.Trade.groupPays"}} {{due}}, {{localize "DHSHEI.Trade.remaining"}} {{remaining}}{{else}}{{localize "DHSHEI.Trade.merchantPays"}} {{due}}{{/if}}</h4>
+  {{#if gm}}
+  <div class="dhshei-row">
+    <span class="dhshei-drop">{{localize "DHSHEI.Trade.dropActor"}}</span>
+    <select name="addPayer" aria-label="{{localize "DHSHEI.Trade.addActor"}}"><option value="">{{localize "DHSHEI.Trade.addActor"}}</option>{{#each addable}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select>
+    {{#unless paying}}<label>{{localize "DHSHEI.Trade.distributor"}} <select name="distributor"><option value="">—</option>{{#each distributors}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/unless}}
+  </div>
+  {{else}}{{#unless paying}}<p>{{localize "DHSHEI.Trade.distributor"}}: {{distributorName}}</p>{{/unless}}{{/if}}
+  {{#each rows}}
+  <div class="dhshei-row" data-payer="{{uuid}}">
+    <span class="dhshei-payer">{{name}} <small>({{wealth}})</small></span>
+    {{#each fields}}<label>{{label}} <input type="number" min="0" step="1" name="{{name}}" value="{{value}}" {{#if ../../paying}}{{#unless ../mine}}disabled{{/unless}}{{else}}{{#unless ../../canDistribute}}disabled{{/unless}}{{/if}}></label>{{/each}}
+    {{#if ../paying}}{{#if mine}}<button type="button" data-action="pay" data-uuid="{{uuid}}">{{localize "DHSHEI.Trade.confirm"}}</button>{{/if}}<small>{{confirmed}}</small>{{/if}}
+  </div>
+  {{else}}<p>{{localize "DHSHEI.Trade.noPayers"}}</p>{{/each}}
+  {{#if canDistribute}}<button type="button" data-action="distribute">{{localize "DHSHEI.Trade.distribute"}}</button>{{/if}}
+  {{/if}}
+</section>

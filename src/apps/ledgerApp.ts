@@ -31,8 +31,8 @@ export class LedgerApp extends HandlebarsApplicationMixin(ApplicationV2) {
         user: e.userName,
         from: e.from?.name ?? t("Transfer.reward"),
         to: e.to?.name ?? t("Transfer.discard"),
-        what: [...e.moved.map((m) => `${m.quantity} × ${m.name}`), gold(e.coins)].filter(Boolean).join(", "),
-        canReverse: !undone.has(e.id),
+        what: e.summary ?? [...e.moved.map((m) => `${m.quantity} × ${m.name}`), gold(e.coins)].filter(Boolean).join(", "),
+        canReverse: !undone.has(e.id) && e.summary === undefined,
       })),
     };
   }

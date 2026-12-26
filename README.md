@@ -17,7 +17,13 @@ Vaults, chests and rewards for the Foundryborne Daggerheart system on Foundry VT
 - Set your own price table under **Default prices and quantities**. It ships empty.
 - After editing a compendium, use the search window's rebuild button.
 
-Not yet: buying and selling, shop multipliers, dispositions.
+## Trading table
+
+The GM opens it from a shop, picks the participants and the face. It opens for their owners. Players drag or add items to buy and to sell, both sides send quotes, and only the other side can accept. A cart change voids the open quote. One table at a time.
+
+After agreement the GM drags actors into the payer list (kept per world). Each owner confirms what an actor pays; the deal runs when the sum matches. If the merchant pays, the GM picks an actor whose owner shares out the gold. Sold items join the stock. A merchant starts with 10 chests.
+
+Not yet: reversing shop deals from the ledger, shop multipliers, dispositions.
 
 ## Develop and test locally
 

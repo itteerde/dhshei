@@ -9,6 +9,8 @@ export interface StockEntry {
   readonly tier: number | null;
   readonly quantity: number | null;
   readonly price: number | null;
+  /** Item data of something sold to the shop; otherwise `uuid` points at the source item. */
+  readonly data?: Record<string, unknown>;
 }
 
 export type Stock = Record<string, StockEntry>;
