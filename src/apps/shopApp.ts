@@ -3,21 +3,13 @@ import { createShop, getShop, listShops, readDefaults, readStock, removeEntries,
 import { MODULE_ID, t, template } from "../constants";
 import type { CatalogItem } from "../domain/search";
 import { bulkEdit, defaultPrice, matchesShopText, newEntries, type BulkOperation, type Stock } from "../domain/shop";
+import { askName } from "./askName";
 import { editDefaults } from "./defaultsDialog";
 import { ItemPicker, type PickerTarget } from "./itemPicker";
 import { fromInput, handfulLabel, priceStep, toInput } from "./money";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const PAGE = 100;
-
-async function askName(title: string, initial: string): Promise<string | null> {
-  const name = await DialogV2.prompt({
-    window: { title },
-    content: `<input type="text" name="name" value="${foundry.utils.escapeHTML(initial)}" autofocus>`,
-    ok: { callback: (_e: Event, button: HTMLButtonElement) => (button.form?.elements.namedItem("name") as HTMLInputElement).value.trim() },
-  });
-  return typeof name === "string" && name ? name : null;
-}
 
 export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {

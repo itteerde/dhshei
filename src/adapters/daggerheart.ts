@@ -1,12 +1,37 @@
 /** The only file that reads or writes `system.*`. Paths checked against Daggerheart 2.14.1. */
-import { MODULE_ID, VAULT_TYPE } from "../constants";
+import { MODULE_ID, VAULT_FLAG, VAULT_SHEET } from "../constants";
 import { DENOMINATIONS, type Denomination, type Purse } from "../domain/money";
 import type { Holding, ItemSnapshot, SidePlan } from "../domain/transfer";
 
-const HOLDER_TYPES = ["character", "party", VAULT_TYPE];
+const HOLDER_TYPES = ["character", "party"];
 const INVENTORY_TYPES = ["weapon", "armor", "consumable", "loot"];
 
 export const isHolder = (actor: FoundryActor): boolean => !actor.isToken && HOLDER_TYPES.includes(actor.type);
+export const isVault = (actor: FoundryActor): boolean => actor.type === "party" && actor.getFlag(MODULE_ID, VAULT_FLAG) === true;
+
+const VAULT_ICON = "icons/svg/chest.svg";
+
+/** A vault is a party actor, so without this module it stays a normal party with its items and gold. */
+export const createVault = (name: string): Promise<unknown> =>
+  CONFIG.Actor.documentClass.create({
+    name, type: "party", img: VAULT_ICON, ownership: { default: 0 }, prototypeToken: { texture: { src: VAULT_ICON } },
+    flags: { [MODULE_ID]: { [VAULT_FLAG]: true }, core: { sheetClass: VAULT_SHEET } },
+  });
+
+let lastRealParty = "";
+
+/** The system makes a new party the active one if there is none. A vault must never be it. */
+export async function guardActiveParty(): Promise<void> {
+  const current = game.settings.get("daggerheart", "ActiveParty");
+  const actor = typeof current === "string" ? game.actors.get(current) : undefined;
+  if (!actor) return;
+  if (!isVault(actor)) lastRealParty = actor.id;
+  else if (game.users.activeGM?.isSelf) {
+    const previous = game.actors.get(lastRealParty);
+    await game.settings.set("daggerheart", "ActiveParty", previous ? previous.id : "");
+  }
+}
+
 export const holders = (): FoundryActor[] => [...game.actors].filter(isHolder);
 export const inventory = (actor: FoundryActor): FoundryItem[] => [...actor.items].filter((i) => INVENTORY_TYPES.includes(i.type));
 export const isInventoryItem = (item: FoundryItem): boolean => INVENTORY_TYPES.includes(item.type);

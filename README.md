@@ -4,7 +4,7 @@ Vaults, chests and rewards for the Foundryborne Daggerheart system on Foundry VT
 
 ## What phase 1 does
 
-- **Vault or chest**: a new actor type. Set its owners with Foundry's ownership dialog.
+- **Vault or chest**: a party actor marked by a flag; create it with **New vault or chest** in the Actors tab. Set its owners with Foundry's ownership dialog.
 - **Transfer** (button in the Actors tab): items and gold between characters, parties and vaults. The GM can also grant rewards, take items away (theft) or discard them.
 - **Ledger** (GM): every transfer, each reversible.
 - Gold follows the system's currency settings; paying breaks larger units and returns change.
@@ -41,11 +41,16 @@ git push origin v0.1.0
 
 ## First test in Foundry (not yet verified)
 
-1. Create an actor of type "Vault or chest" and give a player ownership.
+1. Use **New vault or chest** and give a player ownership. Check that it did not become the active party.
 2. As GM, grant a weapon and 1 bag to the vault.
 3. As the player, withdraw the weapon and 5 handfuls to a character.
 4. As GM, reverse both entries in the ledger.
 5. Try the player step with no GM connected.
+6. Disable the module and reload: vaults open as party sheets, and the console shows no errors. Enable it again.
+
+## Disabling or uninstalling
+
+No own document types. Vaults remain as party actors with their items and gold. Shops remain as journal entries without pages; their stock stays in flags. Settings and user flags stay unused. Keep it this way for new features.
 
 ## Design notes
 

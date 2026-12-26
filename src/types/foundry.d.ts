@@ -20,6 +20,7 @@ declare global {
     system: { gold?: unknown; metadata?: { unquantifiable?: string[] } };
     items: FoundryCollection<FoundryItem>;
     testUserPermission(user: FoundryUser, level: "OWNER"): boolean;
+    getFlag(scope: string, key: string): unknown;
   }
 
   interface FoundryUser {
@@ -66,7 +67,7 @@ declare global {
   };
 
   const CONFIG: {
-    Actor: { dataModels: Record<string, unknown>; documentClass: unknown };
+    Actor: { documentClass: { create(data: object): Promise<unknown> } };
     JournalEntry: { documentClass: { create(data: object): Promise<{ id: string }> } };
     Folder: { documentClass: { create(data: object): Promise<{ id: string }> } };
     DH?: {
@@ -92,8 +93,6 @@ declare global {
   };
 
   namespace foundry {
-    const abstract: { TypeDataModel: new (...args: never[]) => object };
-    const data: { fields: Record<"NumberField" | "SchemaField", new (...args: unknown[]) => object> };
     const utils: { randomID(): string; deepClone<T>(value: T): T; escapeHTML(value: string): string };
     const documents: { modifyBatch(operations: object[]): Promise<unknown> };
     namespace applications {

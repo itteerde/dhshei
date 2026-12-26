@@ -1,9 +1,4 @@
 {
-  "TYPES": {
-    "Actor": {
-      "dhshei.vault": "Vault or chest"
-    }
-  },
   "DHSHEI": {
     "Gold": "Gold",
     "Transfer": {
@@ -23,7 +18,8 @@
       "name": "Name",
       "empty": "This vault holds no items.",
       "deposit": "Deposit",
-      "withdraw": "Withdraw"
+      "withdraw": "Withdraw",
+      "create": "New vault or chest"
     },
     "Ledger": {
       "title": "Ledger",
