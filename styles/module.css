@@ -51,3 +51,12 @@
 .dhshei .dhshei-settle input[type="number"] { width: 4.5rem; }
 .dhshei .dhshei-payer { flex: 1; min-width: 8rem; }
 .dhshei .dhshei-warning { font-weight: bold; }
+
+.dhshei .dhshei-cart > .dhshei-history { flex: 0 0 auto; height: 5.5rem; overflow-y: auto; border: 1px solid var(--color-border, currentColor); padding: 0.25rem; margin: 0; }
+.dhshei .dhshei-offer { flex: 0 0 auto; text-align: center; padding: 0.4rem; border: 2px solid var(--color-border, currentColor); }
+.dhshei .dhshei-offer small { display: block; }
+.dhshei .dhshei-offer.standing { border-width: 3px; border-color: var(--color-warm-2, currentColor); }
+.dhshei .dhshei-offer strong { font-size: 1.4rem; }
+.dhshei .dhshei-filters .dhshei-facets { max-height: 14rem; overflow-y: auto; }
+.dhshei .dhshei-browse > input { flex: 0 0 auto; }
+.dhshei-picker input[type="number"], .dhshei-picker input[name="bulkPrice"] { width: 5rem; flex: 0 0 5rem; }

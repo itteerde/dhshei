@@ -1,16 +1,32 @@
 <section class="dhshei-browse">
   <label>{{localize "DHSHEI.Trade.buyFor"}}<select name="buyer">{{#each buyers}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+  <input type="search" name="text" value="{{query.text}}" placeholder="{{localize "DHSHEI.Picker.search"}}" aria-label="{{localize "DHSHEI.Picker.search"}}">
+  <details class="dhshei-filters" {{#if filtersOpen}}open{{/if}}>
+    <summary>{{localize "DHSHEI.Trade.filters"}}</summary>
+    <div class="dhshei-facets">
+      <div class="dhshei-row">
+        <label>{{localize "DHSHEI.Price.from"}} <input type="number" min="0" step="any" name="priceMin" value="{{priceMin}}"></label>
+        <label>{{localize "DHSHEI.Price.to"}} <input type="number" min="0" step="any" name="priceMax" value="{{priceMax}}"></label> {{unit}}
+        <button type="button" data-action="clearFilters">{{localize "DHSHEI.Picker.clear"}}</button>
+      </div>
+      <label><input type="checkbox" name="includeUntiered" {{#if query.includeUntiered}}checked{{/if}}> <span>{{localize "DHSHEI.Picker.untiered"}}</span></label>
+      {{> "modules/dhshei/templates/browser-facets.hbs"}}
+    </div>
+  </details>
+  {{> "modules/dhshei/templates/browser-chips.hbs"}}
+  <div class="dhshei-row"><span>{{matches}} {{localize "DHSHEI.Picker.matches"}}</span>
+    <button type="button" data-action="page" data-step="-1" aria-label="{{localize "DHSHEI.Picker.previous"}}">‹</button><span>{{page}} / {{pages}}</span>
+    <button type="button" data-action="page" data-step="1" aria-label="{{localize "DHSHEI.Picker.next"}}">›</button></div>
   <ul class="dhshei-shelf">
     {{#each shelf}}
-    <li draggable="true" data-side="buy" data-ref="{{ref}}"><img src="{{img}}" alt="" width="24" height="24"><span>{{name}}{{#if tier}} <small>T{{tier}}</small>{{/if}}</span><small>{{quantity}}</small>
+    <li draggable="true" data-side="buy" data-ref="{{ref}}"><img src="{{img}}" alt="" width="24" height="24"><span>{{name}}{{#if tier}} <small>T{{tier}}</small>{{/if}}</span><small>{{price}} · {{quantity}}×</small>
       {{#if ../open}}<button type="button" data-action="add" data-side="buy" data-ref="{{ref}}" aria-label="{{localize "DHSHEI.Picker.add"}} {{name}}">+</button>{{/if}}</li>
     {{else}}<li>{{localize "DHSHEI.Trade.emptyShelf"}}</li>{{/each}}
-    {{#if more}}<li><small>+{{more}} {{localize "DHSHEI.Trade.more"}}</small></li>{{/if}}
   </ul>
   <label>{{localize "DHSHEI.Trade.sellFrom"}}<select name="seller">{{#each sellers}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
   <ul class="dhshei-inventory">
     {{#each inventory}}
-    <li draggable="true" data-side="sell" data-ref="{{ref}}"><img src="{{img}}" alt="" width="24" height="24"><span>{{name}}</span><small>{{quantity}}</small>
+    <li draggable="true" data-side="sell" data-ref="{{ref}}"><img src="{{img}}" alt="" width="24" height="24"><span>{{name}}</span><small>{{quantity}}×</small>
       {{#if ../open}}<button type="button" data-action="add" data-side="sell" data-ref="{{ref}}" aria-label="{{localize "DHSHEI.Picker.add"}} {{name}}">+</button>{{/if}}</li>
     {{else}}<li>{{localize "DHSHEI.Transfer.noItems"}}</li>{{/each}}
   </ul>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Base prices: tier averages, type defaults, world overrides, price edit mode, import and export. Shops sell at base and buy at half.
+- Search and filters at the trading table; clearer standing offer.
+- Earlier per-tier entries in the old price dialog are no longer used.
+
 ## 0.5.0
 
 - Payment and payout steps; agreed deals move items and gold, update stock and merchant gold, and are logged.

@@ -14,9 +14,14 @@ export interface CatalogItem {
   readonly damage: readonly string[];
   readonly burden: string | null;
   readonly features: readonly string[];
+  /** Compendium source of a copy. */
+  readonly origin?: string | null;
+  /** Base price in coins, filled in before searching. */
+  readonly price?: number | null;
+  readonly priceSource?: string | null;
 }
 
-export type SortKey = "name" | "type" | "tier" | "source" | "trait" | "range";
+export type SortKey = "name" | "type" | "tier" | "source" | "trait" | "range" | "price";
 
 export interface Query {
   text: string;
@@ -26,10 +31,15 @@ export interface Query {
   includeUntiered: boolean;
   hideStocked: boolean;
   sort: { key: SortKey; ascending: boolean };
+  priceMin: number | null;
+  priceMax: number | null;
+  /** Only items without a price. A price of 0 is a price. */
+  missingPrice: boolean;
 }
 
 export const emptyQuery = (): Query =>
-  ({ text: "", facets: {}, includeUntiered: true, hideStocked: false, sort: { key: "name", ascending: true } });
+  ({ text: "", facets: {}, includeUntiered: true, hideStocked: false, sort: { key: "name", ascending: true },
+    priceMin: null, priceMax: null, missingPrice: false });
 
 export function valuesOf(item: CatalogItem, key: FacetKey): readonly string[] {
   if (key === "damage" || key === "features") return item[key];
@@ -51,22 +61,29 @@ function passes(item: CatalogItem, key: FacetKey, query: Query): boolean {
   return valuesOf(item, key).some((v) => wanted.includes(v));
 }
 
-export interface SearchResult {
-  readonly rows: CatalogItem[];
+function passesPrice(item: CatalogItem, query: Query): boolean {
+  const price = item.price ?? null;
+  if (query.missingPrice) return price === null;
+  if (query.priceMin === null && query.priceMax === null) return true;
+  return price !== null && price >= (query.priceMin ?? 0) && price <= (query.priceMax ?? Infinity);
+}
+
+export interface SearchResult<T extends CatalogItem = CatalogItem> {
+  readonly rows: T[];
   /** Per facet: how many items each value would match, given every other filter. */
   readonly counts: Record<FacetKey, Map<string, number>>;
 }
 
-export function search(items: readonly CatalogItem[], query: Query, stocked: ReadonlySet<string>): SearchResult {
+export function search<T extends CatalogItem>(items: readonly T[], query: Query, stocked: ReadonlySet<string>): SearchResult<T> {
   const counts = Object.fromEntries(FACETS.map((f) => [f, new Map<string, number>()])) as Record<FacetKey, Map<string, number>>;
-  const rows: CatalogItem[] = [];
+  const rows: T[] = [];
   const count = (item: CatalogItem, key: FacetKey): void => {
     for (const v of valuesOf(item, key)) counts[key].set(v, (counts[key].get(v) ?? 0) + 1);
   };
 
   for (const item of items) {
     if (query.hideStocked && stocked.has(item.uuid)) continue;
-    if (!matchesText(item.name, query.text)) continue;
+    if (!matchesText(item.name, query.text) || !passesPrice(item, query)) continue;
     const failed = FACETS.filter((f) => !passes(item, f, query));
     if (failed.length === 0) {
       rows.push(item);

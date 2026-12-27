@@ -34,3 +34,12 @@ describe("search", () => {
     expect(search(many, emptyQuery(), new Set()).rows).toHaveLength(10_000);
   });
 });
+
+describe("price filter", () => {
+  const priced = [item({ name: "Free", price: 0 }), item({ name: "Unpriced", price: null }), item({ name: "Dear", price: 500 })];
+  const find = (over: object) => search(priced, { ...emptyQuery(), ...over }, new Set()).rows.map((i) => i.name);
+  it("tells a price of 0 from a missing price", () => {
+    expect(find({ missingPrice: true })).toEqual(["Unpriced"]);
+    expect(find({ priceMin: 0, priceMax: 0 })).toEqual(["Free"]);
+  });
+});

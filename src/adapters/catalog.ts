@@ -3,9 +3,9 @@ import type { CatalogItem } from "../domain/search";
 
 const TYPES = ["weapon", "armor", "consumable", "loot"];
 const FIELDS = ["type", "system.tier", "system.burden", "system.attack.roll.trait", "system.attack.range",
-  "system.attack.damage.main.type", "system.itemFeatures"];
+  "system.attack.damage.main.type", "system.itemFeatures", "_stats.compendiumSource"];
 
-interface RawItem { name: string; img: string; type: string; system?: Record<string, unknown> }
+interface RawItem { name: string; img: string; type: string; system?: Record<string, unknown>; _stats?: { compendiumSource?: string | null } }
 
 const get = (object: unknown, path: string): unknown =>
   path.split(".").reduce<unknown>((o, k) => (typeof o === "object" && o !== null ? (o as Record<string, unknown>)[k] : undefined), object);
@@ -18,6 +18,7 @@ function toCatalog(uuid: string, raw: RawItem, source: string): CatalogItem {
   const features = get(raw.system, "itemFeatures");
   return {
     uuid, source,
+    origin: raw._stats?.compendiumSource ?? null,
     name: raw.name,
     img: raw.img,
     type: raw.type,
@@ -35,7 +36,7 @@ function toCatalog(uuid: string, raw: RawItem, source: string): CatalogItem {
 let cache: Promise<CatalogItem[]> | null = null;
 
 async function build(): Promise<CatalogItem[]> {
-  const packs = [...game.packs].filter((p) => p.documentName === "Item");
+  const packs = [...game.packs].filter((p) => p.documentName === "Item" && (game.user.isGM || p.visible));
   const fromPacks = await Promise.all(packs.map(async (pack) => {
     const index = await pack.getIndex({ fields: FIELDS });
     return [...index].filter((e) => TYPES.includes(e.type)).map((e) => toCatalog(e.uuid, e, pack.title));

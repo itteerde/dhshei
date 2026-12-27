@@ -60,6 +60,6 @@ export async function removeEntries(shop: FoundryJournal, ids: Iterable<string>)
 
 export function readDefaults(): Defaults {
   const raw = game.settings.get(MODULE_ID, DEFAULTS_SETTING) as Partial<Defaults> | undefined;
-  return { prices: { ...raw?.prices }, quantities: { ...INITIAL_DEFAULTS.quantities, ...raw?.quantities } };
+  return { quantities: { ...INITIAL_DEFAULTS.quantities, ...raw?.quantities } };
 }
 export const writeDefaults = (defaults: Defaults): Promise<unknown> => game.settings.set(MODULE_ID, DEFAULTS_SETTING, defaults);

@@ -36,7 +36,7 @@ declare global {
     delete(): Promise<unknown>;
   }
   interface FoundryIndexEntry { uuid: string; name: string; img: string; type: string; system?: Record<string, unknown> }
-  interface FoundryPack { documentName: string; title: string; getIndex(options: { fields: string[] }): Promise<Iterable<FoundryIndexEntry>> }
+  interface FoundryPack { documentName: string; visible: boolean; title: string; getIndex(options: { fields: string[] }): Promise<Iterable<FoundryIndexEntry>> }
   type Labelled = Record<string, { label?: string }>;
 
   /** v14 operator that deletes a data key. */
@@ -97,6 +97,7 @@ declare global {
     const utils: { randomID(): string; deepClone<T>(value: T): T; escapeHTML(value: string): string };
     const documents: { modifyBatch(operations: object[]): Promise<unknown> };
     namespace applications {
+      const handlebars: { loadTemplates(paths: string[]): Promise<unknown> };
       const api: {
         ApplicationV2: ApplicationBase<FoundryApplication>;
         HandlebarsApplicationMixin<T>(base: T): T;

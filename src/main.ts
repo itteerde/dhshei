@@ -1,5 +1,6 @@
 import { createVault, guardActiveParty } from "./adapters/daggerheart";
 import { askName } from "./apps/askName";
+import { PRICES_SETTING } from "./adapters/priceStore";
 import { clearCatalog } from "./adapters/catalog";
 import { DEFAULTS_SETTING, SEARCHES_SETTING } from "./adapters/shopStore";
 import { ItemPicker } from "./apps/itemPicker";
@@ -9,7 +10,7 @@ import { registerTradeHooks } from "./net/trade";
 import { LedgerApp } from "./apps/ledgerApp";
 import { TransferApp } from "./apps/transferApp";
 import { VaultSheet } from "./apps/vaultSheet";
-import { LEDGER_SETTING, MODULE_ID, PAYERS_SETTING, SESSION_SETTING, TABLE_SETTING, t } from "./constants";
+import { LEDGER_SETTING, MODULE_ID, PAYERS_SETTING, SESSION_SETTING, TABLE_SETTING, t, template } from "./constants";
 import { registerRequestHooks } from "./net/requests";
 
 Hooks.once("init", () => {
@@ -23,7 +24,19 @@ Hooks.once("init", () => {
   game.settings.register(MODULE_ID, SESSION_SETTING, { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, TABLE_SETTING, { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, PAYERS_SETTING, { scope: "world", config: false, type: Array, default: [] });
+  game.settings.register(MODULE_ID, PRICES_SETTING, { scope: "world", config: false, type: Object, default: {} });
+  void foundry.applications.handlebars.loadTemplates([template("browser-facets"), template("browser-chips")]);
   registerRequestHooks();
+
+  for (const hook of ["createSetting", "updateSetting"]) {
+    Hooks.on(hook, (setting: { key: string }) => {
+      if (setting.key !== `${MODULE_ID}.${PRICES_SETTING}`) return;
+      ShopApp.refresh();
+      TradeApp.refresh();
+      // Also when no shop window is open, e.g. while only maintaining prices.
+      ItemPicker.refresh();
+    });
+  }
   registerTradeHooks();
 
   Hooks.once("ready", () => TradeApp.refresh());
@@ -69,6 +82,7 @@ Hooks.once("init", () => {
       if (name) await createVault(name);
     });
     if (game.user.isGM) add("Shop.title", () => ShopApp.open());
+    if (game.user.isGM) add("Price.title", () => ItemPicker.open(null));
     if (game.user.isGM) add("Ledger.title", () => new LedgerApp().render({ force: true }));
     html.querySelector(".directory-header")?.append(bar);
   });

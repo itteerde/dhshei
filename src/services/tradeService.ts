@@ -1,11 +1,13 @@
 /** Runs on the active GM only: the single writer of the trading table. */
 import { isInventoryItem, itemTier, readPurse } from "../adapters/daggerheart";
-import { getShop, readDefaults, readFunds, readPayers, readStock } from "../adapters/shopStore";
+import { getShop, readFunds, readPayers, readStock } from "../adapters/shopStore";
 import { MODULE_ID, SESSION_SETTING } from "../constants";
+import { basePrice, buyBackPrice } from "../domain/pricing";
+import { readPriceBook, stockPricer } from "../adapters/priceStore";
 import { total, type Purse } from "../domain/money";
 import { executeDeal } from "./dealExecutor";
 import { queued } from "./queue";
-import { defaultPrice, priceOf } from "../domain/shop";
+import { priceOf } from "../domain/shop";
 import { applyAction, isSession, settled, type Action, type TableContext, type LineInfo, type Session, type Side, type TradeError, type Who } from "../domain/trade";
 
 const without = (session: Session, ...keys: (keyof Session)[]): Session =>
@@ -25,19 +27,20 @@ const write = (session: Session | null) => game.settings.set(MODULE_ID, SESSION_
   session ? { ...session, payments: list(session.payments) ?? [], ...(session.shares && { shares: list(session.shares) }) } : {});
 
 async function lineInfo(session: Session, side: Side, actorUuid: string, ref: string): Promise<LineInfo | null> {
-  const defaults = readDefaults();
   if (side === "buy") {
+    const base = stockPricer();
     const shop = getShop(session.shopId);
     const entry = shop && readStock(shop)[ref];
     return entry ? {
       name: entry.name, img: entry.img, available: entry.quantity,
-      fair: defaultPrice(entry, defaults), shopPrice: priceOf(entry, defaults),
+      fair: base(entry), shopPrice: priceOf(entry, base),
     } : null;
   }
   const actor = (await fromUuid(actorUuid)) as FoundryActor | null;
   const item = actor?.items.get(ref);
   if (!item || !isInventoryItem(item)) return null;
-  const fair = defaultPrice({ type: item.type, tier: itemTier(item) }, defaults);
+  const origin = (item.toObject()["_stats"] as { compendiumSource?: string } | undefined)?.compendiumSource ?? null;
+  const fair = buyBackPrice(basePrice({ uuid: item.uuid, name: item.name, type: item.type, tier: itemTier(item), origin }, readPriceBook()).price);
   return { name: item.name, img: item.img, available: item.system.quantity ?? 1, fair, shopPrice: null };
 }
 

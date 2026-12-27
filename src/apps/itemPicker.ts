@@ -1,14 +1,18 @@
 /*
- * Search window over all items. It knows its target only through PickerTarget,
- * so shops, rewards or anything else can use it.
+ * Search window over all items, and the place to maintain base prices.
+ * It knows its target only through PickerTarget, so shops, rewards or anything else can use it.
  */
-import { clearCatalog, facetLabel, loadCatalog } from "../adapters/catalog";
+import { clearCatalog, loadCatalog } from "../adapters/catalog";
+import { readPriceData, writePriceData, readPriceBook } from "../adapters/priceStore";
 import { SEARCHES_SETTING } from "../adapters/shopStore";
 import { MODULE_ID, t, template } from "../constants";
-import { FACETS, emptyQuery, search, type CatalogItem, type FacetKey, type Query, type SortKey } from "../domain/search";
+import { basePrice, withOverrides } from "../domain/pricing";
+import type { CatalogItem, FacetKey, Query, SortKey } from "../domain/search";
+import { Browser } from "./browser";
+import { fromInput, handfulLabel, toInput } from "./money";
+import { exportPrices, importPrices } from "./priceFile";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
-const PAGE = 100;
 
 export interface PickerTarget {
   label(): string;
@@ -30,12 +34,13 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     id: `${MODULE_ID}-picker`,
     classes: [MODULE_ID, "dhshei-picker"],
     window: { title: "DHSHEI.Picker.title", resizable: true },
-    position: { width: 900, height: 640 },
+    position: { width: 960, height: 680 },
     actions: {
       chip: ItemPicker.chip, clearFilters: ItemPicker.clearFilters, sort: ItemPicker.sort, page: ItemPicker.page,
       selectAll: ItemPicker.selectAll, selectNone: ItemPicker.selectNone, addOne: ItemPicker.addOne,
       addSelected: ItemPicker.addSelected, addAll: ItemPicker.addAll,
       save: ItemPicker.save, forget: ItemPicker.forget, reload: ItemPicker.reload,
+      setPrice: ItemPicker.setPrice, clearPrice: ItemPicker.clearPrice, exportPrices: ItemPicker.exportPrices, importPrices: ItemPicker.importPrices,
     },
   };
   static PARTS = {
@@ -46,26 +51,26 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #instance: ItemPicker | null = null;
 
-  #target!: PickerTarget;
-  #query: Query = emptyQuery();
+  #target: PickerTarget | null = null;
+  #browser = new Browser(100);
   #selected = new Set<string>();
-  #page = 0;
+  #editing = false;
   #saved = "";
-  #open = new Set<string>(["type", "tier"]);
   #items: CatalogItem[] = [];
   #rows: CatalogItem[] = [];
   #timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** One window; opening it again points it at the new target. */
-  static async open(target: PickerTarget): Promise<void> {
+  /** One window; opening it again points it at the new target. Without a target it edits prices. */
+  static async open(target: PickerTarget | null): Promise<void> {
     const app = (ItemPicker.#instance ??= new ItemPicker());
     app.#target = target;
+    if (!target) app.#editing = true;
     await app.render({ force: true });
   }
 
   static retarget(target: PickerTarget): void {
     const app = ItemPicker.#instance;
-    if (!app?.rendered) return;
+    if (!app?.rendered || !app.#target) return;
     app.#target = target;
     void app.render();
   }
@@ -76,74 +81,59 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static dismiss(): void {
-    if (ItemPicker.#instance?.rendered) void ItemPicker.#instance.close();
+    const app = ItemPicker.#instance;
+    if (app?.rendered && app.#target) void app.close();
   }
 
   override async _prepareContext(options: object) {
-    this.#items = await loadCatalog();
-    const stocked = this.#target.stocked();
-    const { rows, counts } = search(this.#items, this.#query, stocked);
-    this.#rows = rows;
-    const pages = Math.max(1, Math.ceil(rows.length / PAGE));
-    this.#page = Math.min(this.#page, pages - 1);
-
-    const facets = FACETS.map((key) => {
-      const wanted = this.#query.facets[key] ?? [];
-      const values = [...new Set([...counts[key].keys(), ...wanted])]
-        .map((value) => ({ value, key, label: this.#label(key, value), count: counts[key].get(value) ?? 0, checked: wanted.includes(value) }))
-        .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-      return { key, title: t(`Facet.${key}`), values, open: wanted.length > 0 || this.#open.has(key) };
-    }).filter((f) => f.values.length);
+    const book = readPriceBook();
+    this.#items = (await loadCatalog()).map((item) => {
+      const { price, source } = basePrice(item, book);
+      return { ...item, price, priceSource: source };
+    });
+    const stocked = this.#target?.stocked() ?? new Set<string>();
+    const view = this.#browser.view(this.#items, stocked);
+    this.#rows = view.all;
+    const editing = this.#editing;
+    const sort = this.#browser.query.sort;
+    const columns: SortKey[] = ["name", "type", "tier", "source", "trait", "range", ...(editing ? (["price"] as SortKey[]) : [])];
 
     return {
       ...(await super._prepareContext(options)),
-      target: this.#target.label(),
-      query: this.#query,
+      ...view,
+      target: this.#target?.label() ?? "",
+      editing,
+      unit: handfulLabel(),
       saved: readSearches().map((s) => ({ name: s.name, selected: s.name === this.#saved })),
       hasSaved: this.#saved !== "",
-      facets,
-      chips: facets.flatMap((f) => f.values.filter((v) => v.checked)),
-      columns: (["name", "type", "tier", "source", "trait", "range"] as SortKey[]).map((key) => ({
-        key, label: t(`Column.${key}`), arrow: this.#query.sort.key === key ? (this.#query.sort.ascending ? "▲" : "▼") : "",
-      })),
-      rows: rows.slice(this.#page * PAGE, (this.#page + 1) * PAGE).map((item) => ({
+      columns: columns.map((key) => ({ key, label: t(`Column.${key}`), arrow: sort.key === key ? (sort.ascending ? "▲" : "▼") : "" })),
+      rows: view.shown.map((item) => ({
         uuid: item.uuid, name: item.name, img: item.img, tier: item.tier, source: item.source,
-        type: this.#label("type", item.type),
-        trait: item.trait && this.#label("trait", item.trait),
-        range: item.range && this.#label("range", item.range),
+        type: this.#browser.label("type", item.type),
+        trait: item.trait && this.#browser.label("trait", item.trait),
+        range: item.range && this.#browser.label("range", item.range),
+        price: item.priceSource === "override" ? toInput(item.price ?? null) : "",
+        fallback: toInput(item.price ?? null) || "—",
+        priceSource: item.priceSource ? t(`Price.source.${item.priceSource}`) : t("Price.source.none"),
         selected: this.#selected.has(item.uuid), stocked: stocked.has(item.uuid),
       })),
-      total: rows.length,
-      matching: rows.filter((i) => !stocked.has(i.uuid)).length,
+      matching: view.all.filter((i) => !stocked.has(i.uuid)).length,
       selectedCount: this.#selected.size,
-      page: this.#page + 1,
-      pages,
     };
-  }
-
-  #label(facet: FacetKey, value: string): string {
-    return facet === "source" || facet === "tier" ? value : facetLabel(facet, value);
   }
 
   override async _onRender(context: object, options: object): Promise<void> {
     await super._onRender(context, options);
     if (this.element.dataset["bound"]) return;
     this.element.dataset["bound"] = "true";
-    // "toggle" does not bubble, hence the capture phase.
-    this.element.addEventListener("toggle", (event) => {
-      const group = event.target as HTMLDetailsElement;
-      const key = group.dataset["group"];
-      if (!key) return;
-      if (group.open) this.#open.add(key);
-      else this.#open.delete(key);
-    }, true);
+    this.#browser.watch(this.element);
     this.element.addEventListener("input", (event) => {
       const field = event.target as HTMLInputElement;
       if (field.name !== "text") return;
       clearTimeout(this.#timer);
-      this.#timer = setTimeout(() => { this.#query.text = field.value; this.#changed(); }, 150);
+      this.#timer = setTimeout(() => { this.#browser.query.text = field.value; this.#browser.page = 0; this.#changed(); }, 150);
     });
-    this.element.addEventListener("change", (event) => this.#onChange(event.target as HTMLInputElement));
+    this.element.addEventListener("change", (event) => void this.#onChange(event.target as HTMLInputElement));
     this.element.addEventListener("dragstart", (event) => {
       const uuid = (event.target as HTMLElement).closest<HTMLElement>("tr[data-uuid]")?.dataset["uuid"];
       if (uuid) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: "Item", uuid }));
@@ -151,71 +141,76 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #changed(): void {
-    this.#page = 0;
     void this.render({ parts: ["facets", "results"] });
   }
 
-  #onChange(field: HTMLInputElement): void {
-    const { facet, select } = field.dataset;
-    if (facet) {
-      const key = facet as FacetKey;
-      const rest = (this.#query.facets[key] ?? []).filter((v) => v !== field.value);
-      this.#query.facets[key] = field.checked ? [...rest, field.value] : rest;
-      this.#changed();
-    } else if (select !== undefined) {
+  async #onChange(field: HTMLInputElement): Promise<void> {
+    const { select, price } = field.dataset;
+    if (this.#browser.change(field)) this.#changed();
+    else if (select !== undefined) {
       if (field.checked) this.#selected.add(select);
       else this.#selected.delete(select);
-      void this.render({ parts: ["results"] });
-    } else if (field.name === "includeUntiered" || field.name === "hideStocked") {
-      this.#query[field.name] = field.checked;
-      this.#changed();
+      await this.render({ parts: ["results"] });
+    } else if (price !== undefined) {
+      await this.#price(this.#items.filter((i) => i.uuid === price), fromInput(field.value));
+    } else if (field.name === "editing") {
+      this.#editing = field.checked;
+      // Price filters would be invisible outside price mode.
+      if (!field.checked) Object.assign(this.#browser.query, { priceMin: null, priceMax: null, missingPrice: false });
+      await this.render();
     } else if (field.name === "saved") {
       const found = readSearches().find((s) => s.name === field.value);
       this.#saved = found?.name ?? "";
-      this.#query = found ? structuredClone(found.query) : emptyQuery();
-      this.#page = 0;
-      void this.render();
+      this.#browser.load(found?.query ?? {});
+      await this.render();
     }
   }
 
+  async #price(items: readonly CatalogItem[], price: number | null): Promise<void> {
+    await writePriceData(withOverrides(readPriceData(), items, price));
+  }
+
   async #add(items: readonly CatalogItem[]): Promise<void> {
-    const stocked = this.#target.stocked();
+    const target = this.#target;
+    if (!target) return;
+    const stocked = target.stocked();
     const fresh = items.filter((i) => !stocked.has(i.uuid));
     if (!fresh.length) return ui.notifications.warn(t("Picker.nothingNew"));
     if (fresh.length > 10) {
       const byType = new Map<string, number>();
       for (const i of fresh) byType.set(i.type, (byType.get(i.type) ?? 0) + 1);
-      const summary = [...byType].map(([type, n]) => `<li>${n} × ${this.#label("type", type)}</li>`).join("");
+      const summary = [...byType].map(([type, n]) => `<li>${n} × ${this.#browser.label("type", type)}</li>`).join("");
       const sure = await DialogV2.confirm({
         window: { title: "DHSHEI.Picker.preview" },
-        content: `<p>${fresh.length} ${t("Picker.willAdd")} ${foundry.utils.escapeHTML(this.#target.label())}. ${items.length - fresh.length} ${t("Picker.skipped")}</p><ul>${summary}</ul>`,
+        content: `<p>${fresh.length} ${t("Picker.willAdd")} ${foundry.utils.escapeHTML(target.label())}. ${items.length - fresh.length} ${t("Picker.skipped")}</p><ul>${summary}</ul>`,
       });
       if (!sure) return;
     }
-    const added = await this.#target.add(fresh);
+    const added = await target.add(fresh);
     this.#selected.clear();
     ui.notifications.info(`${added} ${t("Picker.added")}`);
-    await this.render({ parts: ["facets", "results"] });
+    this.#changed();
+  }
+
+  #selection(): CatalogItem[] {
+    return this.#items.filter((i) => this.#selected.has(i.uuid));
   }
 
   static chip(this: ItemPicker, _e: Event, el: HTMLElement): void {
-    const key = el.dataset["key"] as FacetKey;
-    this.#query.facets[key] = (this.#query.facets[key] ?? []).filter((v) => v !== el.dataset["value"]);
+    this.#browser.drop(el.dataset["key"] as FacetKey, el.dataset["value"] ?? "");
     this.#changed();
   }
   static clearFilters(this: ItemPicker): void {
-    this.#query = emptyQuery();
+    this.#browser.load({});
     this.#saved = "";
-    this.#page = 0;
     void this.render();
   }
   static sort(this: ItemPicker, _e: Event, el: HTMLElement): void {
-    const key = el.dataset["key"] as SortKey;
-    this.#query.sort = { key, ascending: this.#query.sort.key === key ? !this.#query.sort.ascending : true };
+    this.#browser.sort(el.dataset["key"] as SortKey);
     this.#changed();
   }
   static page(this: ItemPicker, _e: Event, el: HTMLElement): void {
-    this.#page = Math.max(0, this.#page + Number(el.dataset["step"]));
+    this.#browser.page += Number(el.dataset["step"]);
     void this.render({ parts: ["results"] });
   }
   static selectAll(this: ItemPicker): void {
@@ -230,10 +225,26 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#add(this.#items.filter((i) => i.uuid === el.dataset["uuid"]));
   }
   static async addSelected(this: ItemPicker): Promise<void> {
-    await this.#add(this.#items.filter((i) => this.#selected.has(i.uuid)));
+    await this.#add(this.#selection());
   }
   static async addAll(this: ItemPicker): Promise<void> {
     await this.#add(this.#rows);
+  }
+  static async setPrice(this: ItemPicker): Promise<void> {
+    const price = fromInput(this.element.querySelector<HTMLInputElement>("[name=bulkPrice]")?.value ?? "");
+    if (!this.#selected.size) return ui.notifications.warn(t("Shop.selectFirst"));
+    if (price === null) return ui.notifications.warn(t("Shop.enterValue"));
+    await this.#price(this.#selection(), price);
+  }
+  static async clearPrice(this: ItemPicker): Promise<void> {
+    if (!this.#selected.size) return ui.notifications.warn(t("Shop.selectFirst"));
+    await this.#price(this.#selection(), null);
+  }
+  static exportPrices(this: ItemPicker): void {
+    exportPrices(this.element.ownerDocument);
+  }
+  static async importPrices(): Promise<void> {
+    await importPrices();
   }
   static async save(this: ItemPicker): Promise<void> {
     const name = await DialogV2.prompt({
@@ -243,7 +254,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     if (typeof name !== "string" || !name) return;
     const rest = readSearches().filter((s) => s.name !== name);
-    await game.settings.set(MODULE_ID, SEARCHES_SETTING, [...rest, { name, query: this.#query }]);
+    await game.settings.set(MODULE_ID, SEARCHES_SETTING, [...rest, { name, query: this.#browser.query }]);
     this.#saved = name;
     await this.render();
   }

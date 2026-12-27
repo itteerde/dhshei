@@ -1,24 +1,18 @@
 import { denominationLabel, enabledDenominations, holders, inventory, isHolder, readPurse } from "../adapters/daggerheart";
 import { getShop, readFunds, readPayers, readStock } from "../adapters/shopStore";
 import { MODULE_ID, PAYERS_SETTING, t, template } from "../constants";
-import { matchesShopText } from "../domain/shop";
+import { loadCatalog } from "../adapters/catalog";
+import { stockPricer } from "../adapters/priceStore";
+import type { CatalogItem, FacetKey } from "../domain/search";
+import { Browser } from "./browser";
 import { DENOMINATIONS, EMPTY, total, type Purse } from "../domain/money";
 import { openQuote, paidSum, price, totals, type Session, type Side } from "../domain/trade";
-import { split } from "../domain/transfer";
 import { send } from "../net/trade";
 import { closeSession, readSession } from "../services/tradeService";
-import { fromInput, handfulLabel, priceStep, toInput } from "./money";
+import { fromInput, gold, handfulLabel, priceStep, toInput } from "./money";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
-const SHELF_LIMIT = 100;
 
-const gold = (coins: number | null): string => {
-  if (coins === null) return "—";
-  const units = enabledDenominations();
-  const purse = split(Math.abs(coins), units);
-  const text = units.reverse().filter((d) => purse[d]).map((d) => `${purse[d]} ${denominationLabel(d)}`).join(", ");
-  return `${coins < 0 ? "−" : ""}${text || `0 ${handfulLabel()}`}`;
-};
 /** A net amount in words: who pays whom. */
 const net = (coins: number): string =>
   coins === 0 ? t("Trade.even") : `${t(coins > 0 ? "Trade.groupPays" : "Trade.merchantPays")} ${gold(Math.abs(coins))}`;
@@ -29,6 +23,16 @@ const participantActors = (session: Session): FoundryActor[] =>
 const payerActors = (): FoundryActor[] => readPayers().flatMap((uuid) => game.actors.get(uuid.replace("Actor.", "")) ?? []);
 const savePayers = (uuids: string[]) => game.settings.set(MODULE_ID, PAYERS_SETTING, [...new Set(uuids)]);
 
+/** The shop's stock as searchable items; `uuid` carries the stock entry id. */
+async function shelfItems(shop: FoundryJournal | null): Promise<(CatalogItem & { quantity: number | null })[]> {
+  const facts = new Map((await loadCatalog()).map((i) => [i.uuid, i]));
+  const base = stockPricer();
+  return Object.entries(shop ? readStock(shop) : {}).filter(([, e]) => e.quantity !== 0).map(([ref, e]) => ({
+    ...(facts.get(e.uuid) ?? { source: t("Trade.secondHand"), trait: null, range: null, damage: [], burden: null, features: [] }),
+    uuid: ref, name: e.name, img: e.img, type: e.type, tier: e.tier, price: base(e), quantity: e.quantity,
+  }));
+}
+
 export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-trade`,
@@ -37,7 +41,7 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 980, height: 680 },
     actions: {
       add: TradeApp.add, remove: TradeApp.remove, quote: TradeApp.quote, accept: TradeApp.accept,
-      cancel: TradeApp.cancel, finish: TradeApp.finish, pay: TradeApp.pay, distribute: TradeApp.distribute,
+      cancel: TradeApp.cancel, chip: TradeApp.chip, page: TradeApp.page, clearFilters: TradeApp.clearFilters, finish: TradeApp.finish, pay: TradeApp.pay, distribute: TradeApp.distribute,
     },
   };
   static PARTS = {
@@ -50,7 +54,9 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static #instance: TradeApp | null = null;
   static #shownSession = "";
 
-  #text = "";
+  #browser = new Browser(50);
+  #filtersOpen = false;
+  #timer: ReturnType<typeof setTimeout> | undefined;
   #buyer = "";
   #seller = "";
   /** Typed but unsent amounts, so another player's update does not wipe them. */
@@ -96,9 +102,7 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const names = new Map(session.participants.map((p) => [p.uuid, p.name]));
 
     const shop = getShop(session.shopId);
-    const stock = Object.entries(shop ? readStock(shop) : {})
-      .filter(([, e]) => e.quantity !== 0 && matchesShopText(e, this.#text))
-      .sort((a, b) => a[1].name.localeCompare(b[1].name));
+    const view = this.#browser.view(await shelfItems(shop));
     const seller = mine.find((a) => a.uuid === this.#seller);
     const open = session.status === "building" || session.status === "quoted";
     const quote = openQuote(session);
@@ -143,11 +147,20 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       shop: session.shopName,
       face: names.get(session.face),
       status: t(`Trade.status.${session.status}`),
-      text: this.#text,
+      filtersOpen: this.#filtersOpen,
       buyers: options_(this.#buyer),
       sellers: options_(this.#seller),
-      shelf: stock.slice(0, SHELF_LIMIT).map(([ref, e]) => ({ ref, name: e.name, img: e.img, tier: e.tier, quantity: e.quantity ?? "∞" })),
-      more: Math.max(0, stock.length - SHELF_LIMIT),
+      facets: view.facets,
+      chips: view.chips,
+      query: view.query,
+      priceMin: view.priceMin,
+      priceMax: view.priceMax,
+      matches: view.total,
+      page: view.page,
+      pages: view.pages,
+      shelf: view.shown.map((i) => ({
+        ref: i.uuid, name: i.name, img: i.img, tier: i.tier, price: gold(i.price ?? null), quantity: i.quantity ?? "∞",
+      })),
       inventory: seller ? inventory(seller).map((i) => ({ ref: i.id, name: i.name, img: i.img, quantity: i.system.quantity ?? 1 })) : [],
       buy: side("buy"),
       sell: side("sell"),
@@ -156,10 +169,9 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       net: net(sum.net),
       shopBuy: gm ? gold(sum.shopBuy) : "",
       unpriced: sum.unpriced,
-      quotes: session.quotes.slice(-6).reverse().map((q) => ({
-        who: q.userName, text: net(q.amount), current: q.revision === session.revision,
-      })),
+      quotes: session.quotes.map((q) => ({ who: q.userName, text: net(q.amount), current: q.revision === session.revision })),
       current: quote && net(quote.amount),
+      currentBy: quote?.userName,
       canAccept: open && !!quote && quote.by !== (gm ? "merchant" : "group"),
       amount: toInput(Math.abs(quote?.amount ?? sum.net)),
       merchantPays: (quote?.amount ?? sum.net) < 0,
@@ -170,18 +182,29 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   override async _onRender(context: object, options: object): Promise<void> {
     await super._onRender(context, options);
+    this.#scrollLog();
     if (this.element.dataset["bound"]) return;
     this.element.dataset["bound"] = "true";
     this.element.addEventListener("input", (event) => {
       const field = event.target as HTMLInputElement;
       if (field.name.startsWith("m|")) this.#drafts.set(field.name, field.value);
-      if (field.name !== "filter") return;
-      this.#text = field.value;
-      void this.render({ parts: ["browse"] });
+      if (field.name !== "text") return;
+      clearTimeout(this.#timer);
+      this.#timer = setTimeout(() => {
+        this.#browser.query.text = field.value;
+        this.#browser.page = 0;
+        void this.render({ parts: ["browse"] });
+      }, 150);
     });
+    this.#browser.watch(this.element);
+    this.element.addEventListener("toggle", (event) => {
+      const group = event.target as HTMLDetailsElement;
+      if (group.classList.contains("dhshei-filters")) this.#filtersOpen = group.open;
+    }, true);
     this.element.addEventListener("change", (event) => {
       const field = event.target as HTMLInputElement;
-      if (field.name === "distributor" && field.value) void send({ type: "distributor", actorUuid: field.value });
+      if (this.#browser.change(field)) void this.render({ parts: ["browse"] });
+      else if (field.name === "distributor" && field.value) void send({ type: "distributor", actorUuid: field.value });
       else if (field.name === "addPayer" && field.value) void savePayers([...readPayers(), field.value]);
       else if (field.name === "buyer") this.#buyer = field.value;
       else if (field.name === "seller") { this.#seller = field.value; void this.render({ parts: ["browse"] }); }
@@ -205,6 +228,25 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (!(event.target as HTMLElement).closest(".dhshei-cart")) return;
       if ((data["side"] === "buy" || data["side"] === "sell") && typeof data["ref"] === "string") void this.#add(data["side"], data["ref"]);
     });
+  }
+
+  /** The log always shows the newest entry. */
+  #scrollLog(): void {
+    const log = this.element.querySelector(".dhshei-history") as HTMLElement | null;
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  static chip(this: TradeApp, _e: Event, el: HTMLElement): void {
+    this.#browser.drop(el.dataset["key"] as FacetKey, el.dataset["value"] ?? "");
+    void this.render({ parts: ["browse"] });
+  }
+  static page(this: TradeApp, _e: Event, el: HTMLElement): void {
+    this.#browser.page += Number(el.dataset["step"]);
+    void this.render({ parts: ["browse"] });
+  }
+  static clearFilters(this: TradeApp): void {
+    this.#browser.load({});
+    void this.render({ parts: ["browse"] });
   }
 
   override async _onFirstRender(context: object, options: object): Promise<void> {

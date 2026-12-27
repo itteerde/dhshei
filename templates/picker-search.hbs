@@ -1,6 +1,7 @@
 <header class="dhshei-tools">
   <div class="dhshei-row">
-    <strong>{{localize "DHSHEI.Picker.addingTo"}} {{target}}</strong>
+    {{#if target}}<strong>{{localize "DHSHEI.Picker.addingTo"}} {{target}}</strong>{{/if}}
+    <label><input type="checkbox" name="editing" {{#if editing}}checked{{/if}}> {{localize "DHSHEI.Price.edit"}}</label>
     <select name="saved" aria-label="{{localize "DHSHEI.Picker.saved"}}">
       <option value="">{{localize "DHSHEI.Picker.saved"}}</option>
       {{#each saved}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
@@ -12,7 +13,19 @@
   <div class="dhshei-row">
     <input type="search" name="text" value="{{query.text}}" placeholder="{{localize "DHSHEI.Picker.search"}}" aria-label="{{localize "DHSHEI.Picker.search"}}" autofocus>
     <label><input type="checkbox" name="includeUntiered" {{#if query.includeUntiered}}checked{{/if}}> {{localize "DHSHEI.Picker.untiered"}}</label>
-    <label><input type="checkbox" name="hideStocked" {{#if query.hideStocked}}checked{{/if}}> {{localize "DHSHEI.Picker.hideStocked"}}</label>
+    {{#if target}}<label><input type="checkbox" name="hideStocked" {{#if query.hideStocked}}checked{{/if}}> {{localize "DHSHEI.Picker.hideStocked"}}</label>{{/if}}
     <button type="button" data-action="clearFilters">{{localize "DHSHEI.Picker.clear"}}</button>
   </div>
+  {{#if editing}}
+  <div class="dhshei-row">
+    <label><input type="checkbox" name="missingPrice" {{#if query.missingPrice}}checked{{/if}}> {{localize "DHSHEI.Price.missing"}}</label>
+    <label>{{localize "DHSHEI.Price.from"}} <input type="number" min="0" step="any" name="priceMin" value="{{priceMin}}"></label>
+    <label>{{localize "DHSHEI.Price.to"}} <input type="number" min="0" step="any" name="priceMax" value="{{priceMax}}"></label> {{unit}}
+    <input type="text" inputmode="decimal" name="bulkPrice" placeholder="{{localize "DHSHEI.Shop.value"}}" aria-label="{{localize "DHSHEI.Shop.value"}}">
+    <button type="button" data-action="setPrice">{{localize "DHSHEI.Price.set"}}</button>
+    <button type="button" data-action="clearPrice">{{localize "DHSHEI.Price.clear"}}</button>
+    <button type="button" data-action="exportPrices">{{localize "DHSHEI.Price.export"}}</button>
+    <button type="button" data-action="importPrices">{{localize "DHSHEI.Price.import"}}</button>
+  </div>
+  {{/if}}
 </header>

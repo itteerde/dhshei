@@ -19,8 +19,11 @@
       {{else}}<li class="dhshei-drop">{{localize "DHSHEI.Trade.dropSell"}}</li>{{/each}}
     </ul>
   </div>
-  <p><strong>{{localize "DHSHEI.Trade.fair"}}: {{net}}</strong>{{#if unpriced}} <small>({{unpriced}} {{localize "DHSHEI.Trade.unpriced"}})</small>{{/if}}</p>
-  {{#if current}}<p>{{localize "DHSHEI.Trade.openQuote"}}: <strong>{{current}}</strong></p>{{/if}}
+  <p>{{localize "DHSHEI.Trade.fair"}}: <strong>{{net}}</strong>{{#if unpriced}} <small>({{unpriced}} {{localize "DHSHEI.Trade.unpriced"}})</small>{{/if}}</p>
+  <ul class="dhshei-history" aria-label="{{localize "DHSHEI.Trade.log"}}">{{#each quotes}}<li><small>{{who}}: {{#if current}}{{text}}{{else}}<s>{{text}}</s>{{/if}}</small></li>{{/each}}</ul>
+  <div class="dhshei-offer {{#if current}}standing{{/if}}" role="status">
+    {{#if current}}<small>{{localize "DHSHEI.Trade.openQuote"}} · {{currentBy}}</small><strong>{{current}}</strong>{{else}}<small>{{localize "DHSHEI.Trade.noOffer"}}</small>{{/if}}
+  </div>
   {{#if short}}<p class="dhshei-warning" role="alert">{{localize "DHSHEI.Trade.error.noFunds"}}</p>{{/if}}
   {{#if open}}
   <div class="dhshei-row">
@@ -34,5 +37,4 @@
     <button type="button" data-action="cancel">{{localize "DHSHEI.Trade.cancel"}}</button>
   </div>
   {{/if}}
-  <ul class="dhshei-history">{{#each quotes}}<li><small>{{who}}: {{#if current}}{{text}}{{else}}<s>{{text}}</s>{{/if}}</small></li>{{/each}}</ul>
 </section>

@@ -24,7 +24,11 @@ async function stockItem(entry: StockEntry, unstackable: readonly string[]): Pro
     return snapshot(fake as unknown as FoundryItem, entry.uuid, unstackable);
   }
   const item = (await fromUuid(entry.uuid)) as FoundryItem | null;
-  return item && isInventoryItem(item) ? snapshot(item, entry.uuid, unstackable) : null;
+  if (!item || !isInventoryItem(item)) return null;
+  const made = snapshot(item, entry.uuid, unstackable);
+  // Remember where a bought item came from, so selling it back finds its price.
+  const stats = made.data["_stats"] as object | undefined;
+  return { ...made, data: { ...made.data, _stats: { ...stats, compendiumSource: entry.uuid } } };
 }
 
 export async function executeDeal(session: Session, payers: readonly string[], userName: string): Promise<TradeError | "ok"> {

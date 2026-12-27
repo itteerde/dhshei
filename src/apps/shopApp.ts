@@ -1,8 +1,9 @@
 import { facetLabel, loadCatalog } from "../adapters/catalog";
 import { createShop, getShop, listShops, readDefaults, readFunds, readStock, removeEntries, writeEntries, writeFunds } from "../adapters/shopStore";
+import { stockPricer } from "../adapters/priceStore";
 import { DEFAULT_FUNDS, MODULE_ID, t, template } from "../constants";
 import type { CatalogItem } from "../domain/search";
-import { bulkEdit, defaultPrice, matchesShopText, newEntries, type BulkOperation, type Stock } from "../domain/shop";
+import { bulkEdit, matchesShopText, newEntries, type BulkOperation, type Stock } from "../domain/shop";
 import { askName } from "./askName";
 import { openTableDialog } from "./openTable";
 import { editDefaults } from "./defaultsDialog";
@@ -82,7 +83,7 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const visible = this.#visible(stock);
     const pages = Math.max(1, Math.ceil(visible.length / PAGE));
     this.#page = Math.min(this.#page, pages - 1);
-    const defaults = readDefaults();
+    const base = stockPricer();
     return {
       ...(await super._prepareContext(options)),
       shops: shops.map((s) => ({ id: s.id, name: s.name, active: s.id === this.#shopId })),
@@ -94,7 +95,7 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
       step: priceStep() / 10,
       rows: visible.slice(this.#page * PAGE, (this.#page + 1) * PAGE).map(([id, e]) => ({
         id, name: e.name, img: e.img, type: facetLabel("type", e.type), tier: e.tier,
-        quantity: e.quantity ?? "", price: toInput(e.price), fallback: toInput(defaultPrice(e, defaults)) || "—",
+        quantity: e.quantity ?? "", price: toInput(e.price), fallback: toInput(base(e)) || "—",
         selected: this.#selected.has(id),
       })),
       total: Object.keys(stock).length,
@@ -142,7 +143,7 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #edit(ids: Iterable<string>, operation: BulkOperation): Promise<void> {
     const shop = getShop(this.#shopId);
-    if (shop) await writeEntries(shop, bulkEdit(readStock(shop), ids, operation, readDefaults()));
+    if (shop) await writeEntries(shop, bulkEdit(readStock(shop), ids, operation, stockPricer()));
   }
 
   /** Single items dragged from the search window, the sidebar or a compendium. */
@@ -197,7 +198,10 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#shopId) await ItemPicker.open(this.#target());
   }
   static async defaults(this: ShopApp): Promise<void> {
-    if (await editDefaults()) await this.render();
+    if (await editDefaults()) {
+      await this.render();
+      ItemPicker.refresh();
+    }
   }
   static selectAll(this: ShopApp): void {
     const shop = getShop(this.#shopId);

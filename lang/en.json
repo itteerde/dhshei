@@ -109,11 +109,12 @@
       "tier": "Tier",
       "source": "Source",
       "trait": "Trait",
-      "range": "Range"
+      "range": "Range",
+      "price": "Price"
     },
     "Defaults": {
-      "title": "Default prices and quantities",
-      "prices": "Price per item",
+      "title": "Type prices and quantities",
+      "prices": "Price for items without a tier",
       "quantities": "Quantity when added"
     },
     "Trade": {
@@ -140,7 +141,7 @@
       "groupPays": "Group pays",
       "merchantPays": "Merchant pays",
       "direction": "Who pays",
-      "openQuote": "Open quote",
+      "openQuote": "Standing offer",
       "quote": "Send quote",
       "accept": "Accept",
       "cancel": "Walk away",
@@ -174,7 +175,34 @@
       "noPayers": "The GM has not added any actors yet.",
       "distribute": "Hand out",
       "removePayer": "Remove from the list",
-      "notPayer": "Only characters, parties and vaults hold gold."
+      "notPayer": "Only characters, parties and vaults hold gold.",
+      "filters": "Filters",
+      "noOffer": "No offer on the table",
+      "log": "Negotiation log",
+      "secondHand": "Second hand"
+    },
+    "Price": {
+      "title": "Item prices",
+      "edit": "Edit prices",
+      "missing": "No price",
+      "from": "Price from",
+      "to": "to",
+      "set": "Set for selected",
+      "clear": "Remove own price",
+      "export": "Export",
+      "import": "Import",
+      "importHint": "Choose a price file. Its values replace yours for the same items.",
+      "badFile": "That is not a price file.",
+      "imported": "prices imported.",
+      "unmatched": "have no matching item here yet.",
+      "source": {
+        "override": "own",
+        "copy": "original",
+        "name": "by name",
+        "tier": "tier",
+        "type": "type",
+        "none": "missing"
+      }
     }
   }
 }

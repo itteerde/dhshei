@@ -11,27 +11,24 @@ export interface StockEntry {
   readonly price: number | null;
   /** Item data of something sold to the shop; otherwise `uuid` points at the source item. */
   readonly data?: Record<string, unknown>;
+  /** Compendium source of a copy. */
+  readonly origin?: string | null;
 }
 
 export type Stock = Record<string, StockEntry>;
 
-export const PRICE_KEYS = ["weapon.1", "weapon.2", "weapon.3", "weapon.4", "armor.1", "armor.2", "armor.3", "armor.4", "consumable", "loot"] as const;
 export const QUANTITY_KEYS = ["weapon", "armor", "consumable", "loot"] as const;
 
 export interface Defaults {
-  readonly prices: Readonly<Record<string, number | null>>;
   readonly quantities: Readonly<Record<string, number>>;
 }
 
-export const INITIAL_DEFAULTS: Defaults = { prices: {}, quantities: { weapon: 1, armor: 1, consumable: 5, loot: 1 } };
+export const INITIAL_DEFAULTS: Defaults = { quantities: { weapon: 1, armor: 1, consumable: 5, loot: 1 } };
 
-export const priceKey = (entry: Pick<StockEntry, "type" | "tier">): string =>
-  entry.tier === null ? entry.type : `${entry.type}.${entry.tier}`;
+/** The base price of a stocked item, from the price book. */
+export type BasePriceOf = (entry: StockEntry) => number | null;
 
-export const defaultPrice = (entry: Pick<StockEntry, "type" | "tier">, defaults: Defaults): number | null =>
-  defaults.prices[priceKey(entry)] ?? null;
-
-export const priceOf = (entry: StockEntry, defaults: Defaults): number | null => entry.price ?? defaultPrice(entry, defaults);
+export const priceOf = (entry: StockEntry, base: BasePriceOf): number | null => entry.price ?? base(entry);
 
 const isCount = (x: unknown): x is number | null => x === null || (Number.isSafeInteger(x) && (x as number) >= 0);
 
@@ -45,16 +42,16 @@ export function isStockEntry(x: unknown): x is StockEntry {
 /** Entries to add; items already stocked keep their quantity and price. */
 export function newEntries(
   stock: Stock,
-  items: readonly Pick<StockEntry, "uuid" | "name" | "img" | "type" | "tier">[],
+  items: readonly Pick<StockEntry, "uuid" | "name" | "img" | "type" | "tier" | "origin">[],
   defaults: Defaults,
   newId: () => string,
 ): Stock {
   const have = new Set(Object.values(stock).map((e) => e.uuid));
   const added: Stock = {};
-  for (const { uuid, name, img, type, tier } of items) {
+  for (const { uuid, name, img, type, tier, origin } of items) {
     if (have.has(uuid)) continue;
     have.add(uuid);
-    added[newId()] = { uuid, name, img, type, tier, quantity: defaults.quantities[type] ?? 1, price: null };
+    added[newId()] = { uuid, name, img, type, tier, quantity: defaults.quantities[type] ?? 1, price: null, ...(origin && { origin }) };
   }
   return added;
 }
@@ -65,7 +62,7 @@ export type BulkOperation =
   | { readonly kind: "factor"; readonly value: number; readonly step: number };
 
 /** The changed entries only. A factor applies to the effective price and skips entries without one. */
-export function bulkEdit(stock: Stock, ids: Iterable<string>, operation: BulkOperation, defaults: Defaults): Stock {
+export function bulkEdit(stock: Stock, ids: Iterable<string>, operation: BulkOperation, base: BasePriceOf): Stock {
   const changed: Stock = {};
   for (const id of ids) {
     const entry = stock[id];
@@ -73,7 +70,7 @@ export function bulkEdit(stock: Stock, ids: Iterable<string>, operation: BulkOpe
     if (operation.kind === "quantity") changed[id] = { ...entry, quantity: operation.value };
     else if (operation.kind === "price") changed[id] = { ...entry, price: operation.value };
     else {
-      const current = priceOf(entry, defaults);
+      const current = priceOf(entry, base);
       if (current === null) continue;
       changed[id] = { ...entry, price: Math.max(0, Math.round((current * operation.value) / operation.step) * operation.step) };
     }

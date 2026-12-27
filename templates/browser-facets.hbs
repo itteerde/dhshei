@@ -1,0 +1,6 @@
+{{#each facets}}
+<details data-group="{{key}}" {{#if open}}open{{/if}}>
+  <summary>{{title}}</summary>
+  {{#each values}}<label><input type="checkbox" data-facet="{{key}}" value="{{value}}" name="f-{{key}}-{{value}}" {{#if checked}}checked{{/if}}> <span>{{label}}</span> <small>{{count}}</small></label>{{/each}}
+</details>
+{{/each}}

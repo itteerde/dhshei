@@ -17,6 +17,10 @@ Vaults, chests and rewards for the Foundryborne Daggerheart system on Foundry VT
 - Set your own price table under **Default prices and quantities**. It ships empty.
 - After editing a compendium, use the search window's rebuild button.
 
+## Prices
+
+The shop sells at the base price and buys at half. The base price is the first of: your own price for the item, that of its compendium original, one with the same name and type, the tier average (weapons, armor), the type default (consumables, loot). Edit them under **Item prices** or with **Edit prices** in the item search; export and import as JSON. New rules go into `src/domain/pricing.ts`.
+
 ## Trading table
 
 The GM opens it from a shop, picks the participants and the face. It opens for their owners. Players drag or add items to buy and to sell, both sides send quotes, and only the other side can accept. A cart change voids the open quote. One table at a time.
