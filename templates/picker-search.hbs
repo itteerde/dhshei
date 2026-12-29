@@ -1,7 +1,7 @@
 <header class="dhshei-tools">
   <div class="dhshei-row">
     {{#if target}}<strong>{{localize "DHSHEI.Picker.addingTo"}} {{target}}</strong>{{/if}}
-    <label><input type="checkbox" name="editing" {{#if editing}}checked{{/if}}> {{localize "DHSHEI.Price.edit"}}</label>
+    <label><input type="checkbox" name="editing" {{#if editing}}checked{{/if}}> {{localize "DHSHEI.Tag.edit"}}</label>
     <select name="saved" aria-label="{{localize "DHSHEI.Picker.saved"}}">
       <option value="">{{localize "DHSHEI.Picker.saved"}}</option>
       {{#each saved}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
@@ -26,6 +26,14 @@
     <button type="button" data-action="clearPrice">{{localize "DHSHEI.Price.clear"}}</button>
     <button type="button" data-action="exportPrices">{{localize "DHSHEI.Price.export"}}</button>
     <button type="button" data-action="importPrices">{{localize "DHSHEI.Price.import"}}</button>
+  </div>
+  <div class="dhshei-row">
+    <label><input type="checkbox" name="untagged" {{#if query.untagged}}checked{{/if}}> {{localize "DHSHEI.Tag.untagged"}}</label>
+    <input type="text" name="tag" list="dhshei-tags" value="{{tagText}}" placeholder="{{localize "DHSHEI.Tag.placeholder"}}" aria-label="{{localize "DHSHEI.Tag.placeholder"}}">
+    <datalist id="dhshei-tags">{{#each knownTags}}<option value="{{this}}"></option>{{/each}}</datalist>
+    <button type="button" data-action="addTag">{{localize "DHSHEI.Tag.add"}}</button>
+    <button type="button" data-action="removeTag">{{localize "DHSHEI.Tag.remove"}}</button>
+    <button type="button" data-action="manageTags">{{localize "DHSHEI.Tag.manage"}}</button>
   </div>
   {{/if}}
 </header>

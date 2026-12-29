@@ -1,4 +1,4 @@
-export const FACETS = ["type", "tier", "source", "trait", "range", "damage", "burden", "features"] as const;
+export const FACETS = ["type", "tier", "source", "trait", "range", "damage", "burden", "features", "tags"] as const;
 export type FacetKey = (typeof FACETS)[number];
 
 export interface CatalogItem {
@@ -16,6 +16,8 @@ export interface CatalogItem {
   readonly features: readonly string[];
   /** Compendium source of a copy. */
   readonly origin?: string | null;
+  /** The GM's own tags, filled in before searching. */
+  readonly tags?: readonly string[];
   /** Base price in coins, filled in before searching. */
   readonly price?: number | null;
   readonly priceSource?: string | null;
@@ -35,14 +37,18 @@ export interface Query {
   priceMax: number | null;
   /** Only items without a price. A price of 0 is a price. */
   missingPrice: boolean;
+  /** Whether an item needs any or all of the ticked tags. */
+  tagMode: "any" | "all";
+  untagged: boolean;
 }
 
 export const emptyQuery = (): Query =>
   ({ text: "", facets: {}, includeUntiered: true, hideStocked: false, sort: { key: "name", ascending: true },
-    priceMin: null, priceMax: null, missingPrice: false });
+    priceMin: null, priceMax: null, missingPrice: false, tagMode: "any", untagged: false });
 
 export function valuesOf(item: CatalogItem, key: FacetKey): readonly string[] {
   if (key === "damage" || key === "features") return item[key];
+  if (key === "tags") return item.tags ?? [];
   const value = item[key];
   return value === null ? [] : [String(value)];
 }
@@ -58,6 +64,7 @@ function passes(item: CatalogItem, key: FacetKey, query: Query): boolean {
   const wanted = query.facets[key];
   if (!wanted?.length) return true;
   if (key === "tier" && item.tier === null) return query.includeUntiered;
+  if (key === "tags" && query.tagMode === "all") return wanted.every((v) => valuesOf(item, key).includes(v));
   return valuesOf(item, key).some((v) => wanted.includes(v));
 }
 
@@ -83,12 +90,15 @@ export function search<T extends CatalogItem>(items: readonly T[], query: Query,
 
   for (const item of items) {
     if (query.hideStocked && stocked.has(item.uuid)) continue;
-    if (!matchesText(item.name, query.text) || !passesPrice(item, query)) continue;
+    if (!matchesText(item.name, query.text) || !passesPrice(item, query) || (query.untagged && item.tags?.length)) continue;
     const failed = FACETS.filter((f) => !passes(item, f, query));
     if (failed.length === 0) {
       rows.push(item);
       for (const f of FACETS) count(item, f);
-    } else if (failed.length === 1) count(item, failed[0]!);
+    } else if (failed.length === 1 && !(failed[0] === "tags" && query.tagMode === "all")) {
+      // In "all" mode another tag can only narrow the result, so non-matching items are not counted.
+      count(item, failed[0]!);
+    }
   }
 
   const { key, ascending } = query.sort;

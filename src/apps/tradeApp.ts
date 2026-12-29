@@ -2,7 +2,7 @@ import { denominationLabel, enabledDenominations, holders, inventory, isHolder, 
 import { getShop, readFunds, readPayers, readStock } from "../adapters/shopStore";
 import { MODULE_ID, PAYERS_SETTING, t, template } from "../constants";
 import { loadCatalog } from "../adapters/catalog";
-import { stockPricer } from "../adapters/priceStore";
+import { stockOrigin, stockPricer, visibleTags } from "../adapters/priceStore";
 import type { CatalogItem, FacetKey } from "../domain/search";
 import { Browser } from "./browser";
 import { DENOMINATIONS, EMPTY, total, type Purse } from "../domain/money";
@@ -27,9 +27,10 @@ const savePayers = (uuids: string[]) => game.settings.set(MODULE_ID, PAYERS_SETT
 async function shelfItems(shop: FoundryJournal | null): Promise<(CatalogItem & { quantity: number | null })[]> {
   const facts = new Map((await loadCatalog()).map((i) => [i.uuid, i]));
   const base = stockPricer();
+  const tagsOf = visibleTags();
   return Object.entries(shop ? readStock(shop) : {}).filter(([, e]) => e.quantity !== 0).map(([ref, e]) => ({
     ...(facts.get(e.uuid) ?? { source: t("Trade.secondHand"), trait: null, range: null, damage: [], burden: null, features: [] }),
-    uuid: ref, name: e.name, img: e.img, type: e.type, tier: e.tier, price: base(e), quantity: e.quantity,
+    uuid: ref, name: e.name, img: e.img, type: e.type, tier: e.tier, price: base(e), quantity: e.quantity, tags: tagsOf({ uuid: e.uuid, name: e.name, type: e.type, tier: e.tier, origin: stockOrigin(e) }),
   }));
 }
 

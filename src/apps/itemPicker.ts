@@ -3,14 +3,16 @@
  * It knows its target only through PickerTarget, so shops, rewards or anything else can use it.
  */
 import { clearCatalog, loadCatalog } from "../adapters/catalog";
-import { readPriceData, writePriceData, readPriceBook } from "../adapters/priceStore";
+import { readPriceData, writePriceData, readPriceBook, readTagData, writeTagData, visibleTags } from "../adapters/priceStore";
 import { SEARCHES_SETTING } from "../adapters/shopStore";
 import { MODULE_ID, t, template } from "../constants";
 import { basePrice, withOverrides } from "../domain/pricing";
 import type { CatalogItem, FacetKey, Query, SortKey } from "../domain/search";
+import { addTags, removeTags } from "../domain/tags";
 import { Browser } from "./browser";
 import { fromInput, handfulLabel, toInput } from "./money";
 import { exportPrices, importPrices } from "./priceFile";
+import { manageTags } from "./tagDialog";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
@@ -41,6 +43,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
       addSelected: ItemPicker.addSelected, addAll: ItemPicker.addAll,
       save: ItemPicker.save, forget: ItemPicker.forget, reload: ItemPicker.reload,
       setPrice: ItemPicker.setPrice, clearPrice: ItemPicker.clearPrice, exportPrices: ItemPicker.exportPrices, importPrices: ItemPicker.importPrices,
+      addTag: ItemPicker.addTag, removeTag: ItemPicker.removeTag, manageTags: ItemPicker.manageTags,
     },
   };
   static PARTS = {
@@ -56,6 +59,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   #selected = new Set<string>();
   #editing = false;
   #saved = "";
+  #tagText = "";
   #items: CatalogItem[] = [];
   #rows: CatalogItem[] = [];
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -77,7 +81,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static refresh(): void {
     const app = ItemPicker.#instance;
-    if (app?.rendered) void app.render({ parts: ["facets", "results"] });
+    if (app?.rendered) void app.render();
   }
 
   static dismiss(): void {
@@ -87,9 +91,10 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   override async _prepareContext(options: object) {
     const book = readPriceBook();
+    const tagsOf = visibleTags();
     this.#items = (await loadCatalog()).map((item) => {
       const { price, source } = basePrice(item, book);
-      return { ...item, price, priceSource: source };
+      return { ...item, price, priceSource: source, tags: tagsOf(item) };
     });
     const stocked = this.#target?.stocked() ?? new Set<string>();
     const view = this.#browser.view(this.#items, stocked);
@@ -104,6 +109,8 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
       target: this.#target?.label() ?? "",
       editing,
       unit: handfulLabel(),
+      tagText: this.#tagText,
+      knownTags: readTagData().defs.map((d) => d.name).sort((a, b) => a.localeCompare(b)),
       saved: readSearches().map((s) => ({ name: s.name, selected: s.name === this.#saved })),
       hasSaved: this.#saved !== "",
       columns: columns.map((key) => ({ key, label: t(`Column.${key}`), arrow: sort.key === key ? (sort.ascending ? "▲" : "▼") : "" })),
@@ -114,6 +121,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
         range: item.range && this.#browser.label("range", item.range),
         price: item.priceSource === "override" ? toInput(item.price ?? null) : "",
         fallback: toInput(item.price ?? null) || "—",
+        tags: item.tags ?? [],
         priceSource: item.priceSource ? t(`Price.source.${item.priceSource}`) : t("Price.source.none"),
         selected: this.#selected.has(item.uuid), stocked: stocked.has(item.uuid),
       })),
@@ -129,6 +137,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#browser.watch(this.element);
     this.element.addEventListener("input", (event) => {
       const field = event.target as HTMLInputElement;
+      if (field.name === "tag") this.#tagText = field.value;
       if (field.name !== "text") return;
       clearTimeout(this.#timer);
       this.#timer = setTimeout(() => { this.#browser.query.text = field.value; this.#browser.page = 0; this.#changed(); }, 150);
@@ -156,7 +165,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     } else if (field.name === "editing") {
       this.#editing = field.checked;
       // Price filters would be invisible outside price mode.
-      if (!field.checked) Object.assign(this.#browser.query, { priceMin: null, priceMax: null, missingPrice: false });
+      if (!field.checked) Object.assign(this.#browser.query, { priceMin: null, priceMax: null, missingPrice: false, untagged: false });
       await this.render();
     } else if (field.name === "saved") {
       const found = readSearches().find((s) => s.name === field.value);
@@ -245,6 +254,21 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   }
   static async importPrices(): Promise<void> {
     await importPrices();
+  }
+  async #tag(change: typeof addTags): Promise<void> {
+    const names = this.#tagText.split(",").map((n) => n.trim()).filter(Boolean);
+    if (!this.#selected.size) return ui.notifications.warn(t("Shop.selectFirst"));
+    if (!names.length) return ui.notifications.warn(t("Tag.enter"));
+    await writeTagData(change(readTagData(), this.#selection(), names));
+  }
+  static async addTag(this: ItemPicker): Promise<void> {
+    await this.#tag(addTags);
+  }
+  static async removeTag(this: ItemPicker): Promise<void> {
+    await this.#tag(removeTags);
+  }
+  static async manageTags(): Promise<void> {
+    await manageTags();
   }
   static async save(this: ItemPicker): Promise<void> {
     const name = await DialogV2.prompt({

@@ -7,7 +7,7 @@ import { fromInput, toInput } from "./money";
 export class Browser {
   query: Query = emptyQuery();
   page = 0;
-  #open = new Set<string>(["type", "tier"]);
+  #open = new Set<string>(["type", "tier", "tags"]);
 
   constructor(readonly pageSize: number) {}
 
@@ -17,7 +17,7 @@ export class Browser {
   }
 
   label(facet: FacetKey, value: string): string {
-    return facet === "source" || facet === "tier" ? value : facetLabel(facet, value);
+    return facet === "source" || facet === "tier" || facet === "tags" ? value : facetLabel(facet, value);
   }
 
   view<T extends CatalogItem>(items: readonly T[], stocked: ReadonlySet<string> = new Set()) {
@@ -29,7 +29,7 @@ export class Browser {
       const values = [...new Set([...counts[key].keys(), ...wanted])]
         .map((value) => ({ value, key, label: this.label(key, value), count: counts[key].get(value) ?? 0, checked: wanted.includes(value) }))
         .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-      return { key, title: t(`Facet.${key}`), values, open: this.#open.has(key) };
+      return { key, title: t(`Facet.${key}`), values, open: this.#open.has(key), modes: key === "tags", all: this.query.tagMode === "all" };
     }).filter((f) => f.values.length);
     return {
       all: rows,
@@ -54,6 +54,11 @@ export class Browser {
       this.query.facets[key] = field.checked ? [...rest, field.value] : rest;
     } else if (field.name === "includeUntiered" || field.name === "hideStocked" || field.name === "missingPrice") {
       this.query[field.name] = field.checked;
+    } else if (field.name === "untagged") {
+      this.query.untagged = field.checked;
+      if (field.checked) delete this.query.facets.tags;
+    } else if (field.name === "tagMode") {
+      this.query.tagMode = field.value === "all" ? "all" : "any";
     } else if (field.name === "priceMin" || field.name === "priceMax") {
       this.query[field.name] = fromInput(field.value);
     } else return false;

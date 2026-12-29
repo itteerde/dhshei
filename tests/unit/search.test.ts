@@ -43,3 +43,16 @@ describe("price filter", () => {
     expect(find({ priceMin: 0, priceMax: 0 })).toEqual(["Free"]);
   });
 });
+
+describe("tag filter", () => {
+  const tagged = [item({ name: "Both", tags: ["a", "b"] }), item({ name: "One", tags: ["a"] }), item({ name: "None", tags: [] })];
+  const find = (over: object) => search(tagged, { ...emptyQuery(), ...over }, new Set());
+  it("matches any or all of the ticked tags", () => {
+    expect(find({ facets: { tags: ["a", "b"] } }).rows.map((i) => i.name)).toEqual(["Both", "One"]);
+    expect(find({ facets: { tags: ["a", "b"] }, tagMode: "all" }).rows.map((i) => i.name)).toEqual(["Both"]);
+  });
+  it("counts only reachable items in all mode, and finds untagged ones", () => {
+    expect([...find({ facets: { tags: ["b"] }, tagMode: "all" }).counts.tags]).toEqual([["a", 1], ["b", 1]]);
+    expect(find({ untagged: true }).rows.map((i) => i.name)).toEqual(["None"]);
+  });
+});

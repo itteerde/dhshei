@@ -1,6 +1,6 @@
 import { createVault, guardActiveParty } from "./adapters/daggerheart";
 import { askName } from "./apps/askName";
-import { PRICES_SETTING } from "./adapters/priceStore";
+import { PRICES_SETTING, TAGS_SETTING } from "./adapters/priceStore";
 import { clearCatalog } from "./adapters/catalog";
 import { DEFAULTS_SETTING, SEARCHES_SETTING } from "./adapters/shopStore";
 import { ItemPicker } from "./apps/itemPicker";
@@ -25,12 +25,13 @@ Hooks.once("init", () => {
   game.settings.register(MODULE_ID, TABLE_SETTING, { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, PAYERS_SETTING, { scope: "world", config: false, type: Array, default: [] });
   game.settings.register(MODULE_ID, PRICES_SETTING, { scope: "world", config: false, type: Object, default: {} });
+  game.settings.register(MODULE_ID, TAGS_SETTING, { scope: "world", config: false, type: Object, default: {} });
   void foundry.applications.handlebars.loadTemplates([template("browser-facets"), template("browser-chips")]);
   registerRequestHooks();
 
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(hook, (setting: { key: string }) => {
-      if (setting.key !== `${MODULE_ID}.${PRICES_SETTING}`) return;
+      if (setting.key !== `${MODULE_ID}.${PRICES_SETTING}` && setting.key !== `${MODULE_ID}.${TAGS_SETTING}`) return;
       ShopApp.refresh();
       TradeApp.refresh();
       // Also when no shop window is open, e.g. while only maintaining prices.

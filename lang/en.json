@@ -101,7 +101,8 @@
       "range": "Range",
       "damage": "Damage type",
       "burden": "Burden",
-      "features": "Feature"
+      "features": "Feature",
+      "tags": "Tags"
     },
     "Column": {
       "name": "Name",
@@ -182,7 +183,7 @@
       "secondHand": "Second hand"
     },
     "Price": {
-      "title": "Item prices",
+      "title": "Item prices and tags",
       "edit": "Edit prices",
       "missing": "No price",
       "from": "Price from",
@@ -203,6 +204,22 @@
         "type": "type",
         "none": "missing"
       }
+    },
+    "Tag": {
+      "edit": "Edit prices and tags",
+      "mode": "Match",
+      "any": "Any of the ticked",
+      "all": "All of the ticked",
+      "untagged": "No tags",
+      "placeholder": "Tag, or several with commas",
+      "add": "Add tag",
+      "remove": "Remove tag",
+      "manage": "Manage tags",
+      "hint": "Rename to an existing tag to merge them. Clear a name to delete the tag. Players see only public tags.",
+      "name": "Tag name",
+      "public": "Public",
+      "none": "There are no tags yet.",
+      "enter": "Enter a tag."
     }
   }
 }

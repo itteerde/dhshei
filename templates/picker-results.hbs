@@ -10,7 +10,7 @@
   </div>
   <div class="dhshei-scroll">
     <table>
-      <thead><tr><th></th>{{#each columns}}<th><button type="button" data-action="sort" data-key="{{key}}">{{label}} {{arrow}}</button></th>{{/each}}<th></th></tr></thead>
+      <thead><tr><th></th>{{#each columns}}<th><button type="button" data-action="sort" data-key="{{key}}">{{label}} {{arrow}}</button></th>{{/each}}{{#if editing}}<th>{{localize "DHSHEI.Facet.tags"}}</th>{{/if}}<th></th></tr></thead>
       <tbody>
         {{#each rows}}
         <tr draggable="true" data-uuid="{{uuid}}" class="{{#if stocked}}stocked{{/if}}">
@@ -18,6 +18,7 @@
           <td><img src="{{img}}" alt="" width="24" height="24"> <a class="content-link" data-link data-uuid="{{uuid}}" data-type="Item">{{name}}</a></td>
           <td>{{type}}</td><td>{{tier}}</td><td>{{source}}</td><td>{{trait}}</td><td>{{range}}</td>
           {{#if ../editing}}<td><input type="number" min="0" step="any" name="c-{{uuid}}" data-price="{{uuid}}" value="{{price}}" placeholder="{{fallback}}" aria-label="{{localize "DHSHEI.Column.price"}} {{name}}"> <small>{{priceSource}}</small></td>{{/if}}
+          {{#if ../editing}}<td>{{#each tags}}<span class="dhshei-tag">{{this}}</span> {{/each}}</td>{{/if}}
           <td>{{#if ../target}}{{#if stocked}}<i class="fa-solid fa-check" title="{{localize "DHSHEI.Picker.stocked"}}"></i>{{else}}<button type="button" data-action="addOne" data-uuid="{{uuid}}" aria-label="{{localize "DHSHEI.Picker.add"}} {{name}}">+</button>{{/if}}{{/if}}</td>
         </tr>
         {{/each}}

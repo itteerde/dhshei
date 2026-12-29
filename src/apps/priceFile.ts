@@ -1,13 +1,14 @@
 /** Export and import of the world's price list. */
 import { loadCatalog } from "../adapters/catalog";
-import { readPriceData, writePriceData } from "../adapters/priceStore";
+import { readPriceData, readTagData, writePriceData, writeTagData } from "../adapters/priceStore";
 import { MODULE_ID, t } from "../constants";
 import { mergePrices, parsePriceData } from "../domain/pricing";
+import { mergeTags, parseTagData } from "../domain/tags";
 
 const { DialogV2 } = foundry.applications.api;
 
 export function exportPrices(doc: Document): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(readPriceData(), null, 2)], { type: "application/json" }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ ...readPriceData(), tags: readTagData() }, null, 2)], { type: "application/json" }));
   const link = doc.createElement("a");
   link.href = url;
   link.download = `${MODULE_ID}-prices.json`;
@@ -23,13 +24,17 @@ export async function importPrices(): Promise<void> {
   })) as File | null | undefined;
   if (!file) return;
   let data = null;
+  let tags = null;
   try {
-    data = parsePriceData(JSON.parse(await file.text()));
+    const raw = JSON.parse(await file.text()) as { tags?: unknown };
+    data = parsePriceData(raw);
+    tags = parseTagData(raw.tags);
   } catch (error) {
     console.warn(`${MODULE_ID} | price import`, error);
   }
   if (!data) return ui.notifications.warn(t("Price.badFile"));
   const result = mergePrices(readPriceData(), data, await loadCatalog());
   await writePriceData(result.data);
+  if (tags) await writeTagData(mergeTags(readTagData(), tags, await loadCatalog()));
   ui.notifications.info(`${result.total} ${t("Price.imported")} ${result.unmatched} ${t("Price.unmatched")}`);
 }
