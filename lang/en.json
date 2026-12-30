@@ -74,7 +74,6 @@
       "forget": "Delete search",
       "reload": "Rebuild item index",
       "search": "Name contains (-word excludes)",
-      "untiered": "Tier filter keeps consumables and loot",
       "hideStocked": "Hide stocked",
       "clear": "Clear filters",
       "matches": "matches",
@@ -102,7 +101,8 @@
       "damage": "Damage type",
       "burden": "Burden",
       "features": "Feature",
-      "tags": "Tags"
+      "tags": "Tags",
+      "noTier": "No tier"
     },
     "Column": {
       "name": "Name",
@@ -220,6 +220,7 @@
       "public": "Public",
       "none": "There are no tags yet.",
       "enter": "Enter a tag."
-    }
+    },
+    "Controls": "Daggerheart Trade"
   }
 }

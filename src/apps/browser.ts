@@ -1,7 +1,7 @@
 /* Search and filter state shared by the item search and the trading table. */
 import { facetLabel } from "../adapters/catalog";
 import { t } from "../constants";
-import { FACETS, emptyQuery, search, type CatalogItem, type FacetKey, type Query, type SortKey } from "../domain/search";
+import { FACETS, NO_TIER, emptyQuery, search, type CatalogItem, type FacetKey, type Query, type SortKey } from "../domain/search";
 import { fromInput, toInput } from "./money";
 
 export class Browser {
@@ -17,7 +17,8 @@ export class Browser {
   }
 
   label(facet: FacetKey, value: string): string {
-    return facet === "source" || facet === "tier" || facet === "tags" ? value : facetLabel(facet, value);
+    if (facet === "tier") return value === NO_TIER ? t("Facet.noTier") : value;
+    return facet === "source" || facet === "tags" ? value : facetLabel(facet, value);
   }
 
   view<T extends CatalogItem>(items: readonly T[], stocked: ReadonlySet<string> = new Set()) {
@@ -52,7 +53,7 @@ export class Browser {
       const key = facet as FacetKey;
       const rest = (this.query.facets[key] ?? []).filter((v) => v !== field.value);
       this.query.facets[key] = field.checked ? [...rest, field.value] : rest;
-    } else if (field.name === "includeUntiered" || field.name === "hideStocked" || field.name === "missingPrice") {
+    } else if (field.name === "hideStocked" || field.name === "missingPrice") {
       this.query[field.name] = field.checked;
     } else if (field.name === "untagged") {
       this.query.untagged = field.checked;

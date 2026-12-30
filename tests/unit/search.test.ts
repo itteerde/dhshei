@@ -15,10 +15,10 @@ describe("search", () => {
     expect(matchesText("Great Axe", "axe gre")).toBe(true);
     expect(matchesText("Great Axe", "axe -great")).toBe(false);
   });
-  it("applies tier only to tiered items unless told otherwise", () => {
-    const query = { ...emptyQuery(), facets: { tier: ["1"] } };
-    expect(names(query)).toEqual(["Longsword", "Potion"]);
-    expect(names({ ...query, includeUntiered: false })).toEqual(["Longsword"]);
+  it("treats \"no tier\" as a tier value of its own", () => {
+    expect(names({ ...emptyQuery(), facets: { tier: ["1"] } })).toEqual(["Longsword"]);
+    expect(names({ ...emptyQuery(), facets: { tier: ["1", "none"] } })).toEqual(["Longsword", "Potion"]);
+    expect(search(items, emptyQuery(), new Set()).counts.tier.get("none")).toBe(1);
   });
   it("counts each facet against the other filters", () => {
     const { counts } = search(items, { ...emptyQuery(), facets: { trait: ["agility"] } }, new Set());

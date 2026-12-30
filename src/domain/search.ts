@@ -1,4 +1,6 @@
 export const FACETS = ["type", "tier", "source", "trait", "range", "damage", "burden", "features", "tags"] as const;
+/** The tier filter value of items without a tier. */
+export const NO_TIER = "none";
 export type FacetKey = (typeof FACETS)[number];
 
 export interface CatalogItem {
@@ -29,8 +31,6 @@ export interface Query {
   text: string;
   /** Values within a facet are alternatives; facets combine with AND. */
   facets: Partial<Record<FacetKey, string[]>>;
-  /** Whether items without a tier pass a tier filter. */
-  includeUntiered: boolean;
   hideStocked: boolean;
   sort: { key: SortKey; ascending: boolean };
   priceMin: number | null;
@@ -43,12 +43,13 @@ export interface Query {
 }
 
 export const emptyQuery = (): Query =>
-  ({ text: "", facets: {}, includeUntiered: true, hideStocked: false, sort: { key: "name", ascending: true },
+  ({ text: "", facets: {}, hideStocked: false, sort: { key: "name", ascending: true },
     priceMin: null, priceMax: null, missingPrice: false, tagMode: "any", untagged: false });
 
 export function valuesOf(item: CatalogItem, key: FacetKey): readonly string[] {
   if (key === "damage" || key === "features") return item[key];
   if (key === "tags") return item.tags ?? [];
+  if (key === "tier") return [item.tier === null ? NO_TIER : String(item.tier)];
   const value = item[key];
   return value === null ? [] : [String(value)];
 }
@@ -63,7 +64,6 @@ export function matchesText(name: string, text: string): boolean {
 function passes(item: CatalogItem, key: FacetKey, query: Query): boolean {
   const wanted = query.facets[key];
   if (!wanted?.length) return true;
-  if (key === "tier" && item.tier === null) return query.includeUntiered;
   if (key === "tags" && query.tagMode === "all") return wanted.every((v) => valuesOf(item, key).includes(v));
   return valuesOf(item, key).some((v) => wanted.includes(v));
 }

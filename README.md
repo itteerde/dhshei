@@ -4,12 +4,12 @@ Vaults, chests and rewards for the Foundryborne Daggerheart system on Foundry VT
 
 ## What phase 1 does
 
-- **Vault or chest**: a party actor marked by a flag; create it with **New vault or chest** in the Actors tab. Set its owners with Foundry's ownership dialog.
-- **Transfer** (button in the Actors tab): items and gold between characters, parties and vaults. The GM can also grant rewards, take items away (theft) or discard them.
+- **Vault or chest**: a party actor marked by a flag; create it with **New vault or chest** under **$** in the left controls. Set its owners with Foundry's ownership dialog.
+- **Transfer** (under **$** in the left controls): items and gold between characters, parties and vaults. The GM can also grant rewards, take items away (theft) or discard them.
 - **Ledger** (GM): every transfer, each reversible.
 - Gold follows the system's currency settings; paying breaks larger units and returns change.
 
-## Shops (GM, from the Actors tab)
+## Shops (GM, under **$** in the left controls)
 
 - Create, rename, copy and delete shops. Each is a journal entry that players have no permission on.
 - **Search and add items** opens its own window: filters with counts, saved searches, select or add all matches.

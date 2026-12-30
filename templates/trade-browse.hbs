@@ -9,7 +9,6 @@
         <label>{{localize "DHSHEI.Price.to"}} <input type="number" min="0" step="any" name="priceMax" value="{{priceMax}}"></label> {{unit}}
         <button type="button" data-action="clearFilters">{{localize "DHSHEI.Picker.clear"}}</button>
       </div>
-      <label><input type="checkbox" name="includeUntiered" {{#if query.includeUntiered}}checked{{/if}}> <span>{{localize "DHSHEI.Picker.untiered"}}</span></label>
       {{> "modules/dhshei/templates/browser-facets.hbs"}}
     </div>
   </details>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- All windows are behind a "$" control group on the left instead of buttons in the Actors tab.
+- "No tier" is a value of the tier filter, replacing the checkbox. Saved searches that relied on it need that value ticked.
+- No unit breakdown in the price editor.
+
 ## 0.7.1
 
 - Amounts are typed in coins (handfuls if the coin unit is off) and shown from the largest unit down.

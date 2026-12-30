@@ -12,7 +12,6 @@
   </div>
   <div class="dhshei-row">
     <input type="search" name="text" value="{{query.text}}" placeholder="{{localize "DHSHEI.Picker.search"}}" aria-label="{{localize "DHSHEI.Picker.search"}}" autofocus>
-    <label><input type="checkbox" name="includeUntiered" {{#if query.includeUntiered}}checked{{/if}}> {{localize "DHSHEI.Picker.untiered"}}</label>
     {{#if target}}<label><input type="checkbox" name="hideStocked" {{#if query.hideStocked}}checked{{/if}}> {{localize "DHSHEI.Picker.hideStocked"}}</label>{{/if}}
     <button type="button" data-action="clearFilters">{{localize "DHSHEI.Picker.clear"}}</button>
   </div>

@@ -1,16 +1,14 @@
-import { createVault, guardActiveParty } from "./adapters/daggerheart";
-import { askName } from "./apps/askName";
+import { guardActiveParty } from "./adapters/daggerheart";
 import { PRICES_SETTING, TAGS_SETTING } from "./adapters/priceStore";
 import { clearCatalog } from "./adapters/catalog";
 import { DEFAULTS_SETTING, SEARCHES_SETTING } from "./adapters/shopStore";
 import { ItemPicker } from "./apps/itemPicker";
+import { registerControls } from "./apps/controls";
 import { ShopApp } from "./apps/shopApp";
 import { TradeApp } from "./apps/tradeApp";
 import { registerTradeHooks } from "./net/trade";
-import { LedgerApp } from "./apps/ledgerApp";
-import { TransferApp } from "./apps/transferApp";
 import { VaultSheet } from "./apps/vaultSheet";
-import { LEDGER_SETTING, MODULE_ID, PAYERS_SETTING, SESSION_SETTING, TABLE_SETTING, t, template } from "./constants";
+import { LEDGER_SETTING, MODULE_ID, PAYERS_SETTING, SESSION_SETTING, TABLE_SETTING, template } from "./constants";
 import { registerRequestHooks } from "./net/requests";
 
 Hooks.once("init", () => {
@@ -65,26 +63,5 @@ Hooks.once("init", () => {
     });
   }
 
-  Hooks.on("renderActorDirectory", (_app: unknown, html: HTMLElement) => {
-    if (html.querySelector(".dhshei-directory")) return;
-    const bar = html.ownerDocument.createElement("div");
-    bar.className = "dhshei-directory";
-    const add = (label: string, open: () => Promise<unknown>) => {
-      const button = html.ownerDocument.createElement("button");
-      button.type = "button";
-      button.textContent = t(label);
-      button.addEventListener("click", () => void open());
-      bar.append(button);
-    };
-    add("Trade.title", () => TradeApp.open());
-    add("Transfer.title", () => TransferApp.open());
-    if (game.user.isGM) add("Vault.create", async () => {
-      const name = await askName("DHSHEI.Vault.create", "");
-      if (name) await createVault(name);
-    });
-    if (game.user.isGM) add("Shop.title", () => ShopApp.open());
-    if (game.user.isGM) add("Price.title", () => ItemPicker.open(null));
-    if (game.user.isGM) add("Ledger.title", () => new LedgerApp().render({ force: true }));
-    html.querySelector(".directory-header")?.append(bar);
-  });
+  registerControls();
 });
