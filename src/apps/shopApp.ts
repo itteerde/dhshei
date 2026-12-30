@@ -3,12 +3,12 @@ import { createShop, getShop, listShops, readDefaults, readFunds, readStock, rem
 import { stockPricer } from "../adapters/priceStore";
 import { DEFAULT_FUNDS, MODULE_ID, t, template } from "../constants";
 import type { CatalogItem } from "../domain/search";
-import { bulkEdit, matchesShopText, newEntries, type BulkOperation, type Stock } from "../domain/shop";
+import { bulkEdit, matchesShopText, newEntries, priceOf, type BulkOperation, type Stock } from "../domain/shop";
 import { askName } from "./askName";
 import { openTableDialog } from "./openTable";
 import { editDefaults } from "./defaultsDialog";
 import { ItemPicker, type PickerTarget } from "./itemPicker";
-import { fromInput, handfulLabel, priceStep, toInput } from "./money";
+import { fromInput, gold, unitLabel, priceStep, toInput } from "./money";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const PAGE = 100;
@@ -89,13 +89,14 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
       shops: shops.map((s) => ({ id: s.id, name: s.name, active: s.id === this.#shopId })),
       shop: shop && { name: shop.name },
       funds: shop ? toInput(readFunds(shop)) : "",
+      fundsDisplay: shop && readFunds(shop) !== null ? gold(readFunds(shop)) : "",
       unlimitedFunds: !!shop && readFunds(shop) === null,
       text: this.#text,
-      unit: handfulLabel(),
-      step: priceStep() / 10,
+      unit: unitLabel(),
+      step: 1,
       rows: visible.slice(this.#page * PAGE, (this.#page + 1) * PAGE).map(([id, e]) => ({
         id, name: e.name, img: e.img, type: facetLabel("type", e.type), tier: e.tier,
-        quantity: e.quantity ?? "", price: toInput(e.price), fallback: toInput(base(e)) || "—",
+        quantity: e.quantity ?? "", price: toInput(e.price), fallback: toInput(base(e)) || "—", display: gold(priceOf(e, base)),
         selected: this.#selected.has(id),
       })),
       total: Object.keys(stock).length,

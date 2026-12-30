@@ -9,7 +9,7 @@ import { DENOMINATIONS, EMPTY, total, type Purse } from "../domain/money";
 import { openQuote, paidSum, price, totals, type Session, type Side } from "../domain/trade";
 import { send } from "../net/trade";
 import { closeSession, readSession } from "../services/tradeService";
-import { fromInput, gold, handfulLabel, priceStep, toInput } from "./money";
+import { fromInput, gold, unitLabel, toInput } from "./money";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
@@ -176,8 +176,8 @@ export class TradeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       canAccept: open && !!quote && quote.by !== (gm ? "merchant" : "group"),
       amount: toInput(Math.abs(quote?.amount ?? sum.net)),
       merchantPays: (quote?.amount ?? sum.net) < 0,
-      step: priceStep() / 10,
-      unit: handfulLabel(),
+      step: 1,
+      unit: unitLabel(),
     };
   }
 

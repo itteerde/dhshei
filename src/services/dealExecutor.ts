@@ -135,7 +135,7 @@ export async function executeDeal(session: Session, payers: readonly string[], u
     await appendLedger({
       id: session.id, at: Date.now(), userName, coins: Math.abs(amount), moved: [], reverses: null,
       from: face ?? null, to: { uuid: shop.id, name: shop.name },
-      summary: [list("buy") && `+ ${list("buy")}`, list("sell") && `− ${list("sell")}`, `${amount / 10} handfuls`].filter(Boolean).join(" | "),
+      summary: [list("buy") && `+ ${list("buy")}`, list("sell") && `− ${list("sell")}`, amount < 0 ? "received" : "paid"].filter(Boolean).join(" | "),
     });
   } catch (error) {
     console.error(`${MODULE_ID} | ledger write failed`, session, error);

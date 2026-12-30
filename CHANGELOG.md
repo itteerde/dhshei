@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Amounts are typed in coins (handfuls if the coin unit is off) and shown from the largest unit down.
+
 ## 0.7.0
 
 - Own item tags: bulk add and remove, filter by any or all, untagged filter, public tags for players, included in the export.

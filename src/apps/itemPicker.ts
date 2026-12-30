@@ -10,7 +10,7 @@ import { basePrice, withOverrides } from "../domain/pricing";
 import type { CatalogItem, FacetKey, Query, SortKey } from "../domain/search";
 import { addTags, removeTags } from "../domain/tags";
 import { Browser } from "./browser";
-import { fromInput, handfulLabel, toInput } from "./money";
+import { fromInput, gold, unitLabel, toInput } from "./money";
 import { exportPrices, importPrices } from "./priceFile";
 import { manageTags } from "./tagDialog";
 
@@ -108,7 +108,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
       ...view,
       target: this.#target?.label() ?? "",
       editing,
-      unit: handfulLabel(),
+      unit: unitLabel(),
       tagText: this.#tagText,
       knownTags: readTagData().defs.map((d) => d.name).sort((a, b) => a.localeCompare(b)),
       saved: readSearches().map((s) => ({ name: s.name, selected: s.name === this.#saved })),
@@ -121,6 +121,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
         range: item.range && this.#browser.label("range", item.range),
         price: item.priceSource === "override" ? toInput(item.price ?? null) : "",
         fallback: toInput(item.price ?? null) || "—",
+        display: gold(item.price ?? null),
         tags: item.tags ?? [],
         priceSource: item.priceSource ? t(`Price.source.${item.priceSource}`) : t("Price.source.none"),
         selected: this.#selected.has(item.uuid), stocked: stocked.has(item.uuid),

@@ -1,6 +1,5 @@
-import { denominationLabel, enabledDenominations } from "../adapters/daggerheart";
 import { MODULE_ID, t, template } from "../constants";
-import { split } from "../domain/transfer";
+import { gold } from "./money";
 import { report } from "../net/requests";
 import { readLedger, reverse } from "../services/transferService";
 
@@ -19,10 +18,6 @@ export class LedgerApp extends HandlebarsApplicationMixin(ApplicationV2) {
   override async _prepareContext(options: object) {
     const entries = readLedger();
     const undone = new Set(entries.map((e) => e.reverses));
-    const gold = (coins: number) => {
-      const purse = split(coins, enabledDenominations());
-      return enabledDenominations().reverse().filter((d) => purse[d]).map((d) => `${purse[d]} ${denominationLabel(d)}`).join(", ");
-    };
     return {
       ...(await super._prepareContext(options)),
       entries: entries.reverse().map((e) => ({
@@ -31,7 +26,8 @@ export class LedgerApp extends HandlebarsApplicationMixin(ApplicationV2) {
         user: e.userName,
         from: e.from?.name ?? t("Transfer.reward"),
         to: e.to?.name ?? t("Transfer.discard"),
-        what: e.summary ?? [...e.moved.map((m) => `${m.quantity} × ${m.name}`), gold(e.coins)].filter(Boolean).join(", "),
+        // Deals up to 0.7.0 carried the amount inside the summary.
+        what: e.summary ? `${e.summary.replace(/ \| -?[\d.]+ handfuls$/, " | ")} ${gold(e.coins)}` : [...e.moved.map((m) => `${m.quantity} × ${m.name}`), e.coins ? gold(e.coins) : ""].filter(Boolean).join(", "),
         canReverse: !undone.has(e.id) && e.summary === undefined,
       })),
     };

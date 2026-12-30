@@ -3,7 +3,7 @@ import { readDefaults, writeDefaults } from "../adapters/shopStore";
 import { t } from "../constants";
 import { readPriceData, writePriceData } from "../adapters/priceStore";
 import { QUANTITY_KEYS } from "../domain/shop";
-import { fromInput, handfulLabel, toInput } from "./money";
+import { fromInput, unitLabel, toInput } from "./money";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -17,7 +17,7 @@ export async function editDefaults(): Promise<boolean> {
   const prices = readPriceData();
   const field = (name: string, label: string, value: string, step: string) =>
     `<div class="form-group"><label>${label}</label><input type="number" min="0" step="${step}" name="${name}" value="${value}"></div>`;
-  const content = `<h4>${t("Defaults.prices")} (${handfulLabel()})</h4>`
+  const content = `<h4>${t("Defaults.prices")} (${unitLabel()})</h4>`
     + UNTIERED.map((k) => field(`p.${k}`, title(k), toInput(prices.types[k] ?? null), "0.1")).join("")
     + `<h4>${t("Defaults.quantities")}</h4>`
     + QUANTITY_KEYS.map((k) => field(`q.${k}`, title(k), String(current.quantities[k] ?? 1), "1")).join("");

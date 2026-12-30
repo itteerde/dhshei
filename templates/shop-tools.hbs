@@ -8,7 +8,7 @@
     <button type="button" data-action="destroy">{{localize "DHSHEI.Shop.delete"}}</button>
   </div>
   <div class="dhshei-row">
-    <label>{{localize "DHSHEI.Shop.funds"}} ({{unit}}) <input type="number" min="0" name="funds" value="{{funds}}" {{#if unlimitedFunds}}disabled placeholder="∞"{{/if}}></label>
+    <label>{{localize "DHSHEI.Shop.funds"}} ({{unit}}) <input type="number" min="0" name="funds" value="{{funds}}" {{#if unlimitedFunds}}disabled placeholder="∞"{{/if}}></label> <small>{{fundsDisplay}}</small>
     <label><input type="checkbox" name="unlimitedFunds" {{#if unlimitedFunds}}checked{{/if}}> {{localize "DHSHEI.Shop.unlimited"}}</label>
   </div>
   <div class="dhshei-row">
