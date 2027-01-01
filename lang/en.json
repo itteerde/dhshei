@@ -149,7 +149,7 @@
       "status": {
         "building": "Filling the cart",
         "quoted": "Quote on the table",
-        "agreed": "Agreed. Settle the payment.",
+        "agreed": "Agreed. The face settles the payment.",
         "cancelled": "Cancelled",
         "done": "Deal complete."
       },
@@ -164,23 +164,15 @@
         "failed": "It failed. The GM can see why in the console.",
         "noGM": "A GM must be connected.",
         "noFunds": "The merchant cannot afford this.",
-        "tooMuch": "That is more than is still owed.",
-        "mismatch": "The shares must add up to the price.",
         "notEnoughGold": "Not enough gold, or no unit is enabled for the change."
       },
-      "remaining": "remaining",
-      "dropActor": "Drop actors here (right-click a row to remove)",
-      "addActor": "Add actor",
-      "distributor": "Shares out the gold",
-      "confirm": "Confirm amount",
-      "noPayers": "The GM has not added any actors yet.",
-      "distribute": "Hand out",
-      "removePayer": "Remove from the list",
-      "notPayer": "Only characters, parties and vaults hold gold.",
       "filters": "Filters",
       "noOffer": "No offer on the table",
       "log": "Negotiation log",
-      "secondHand": "Second hand"
+      "secondHand": "Second hand",
+      "payWith": "Pay with",
+      "receiveWith": "Receive with",
+      "moveFunds": "Not enough funds? Move gold on the actor sheets first, then press the button."
     },
     "Price": {
       "title": "Item prices and tags",
@@ -221,6 +213,22 @@
       "none": "There are no tags yet.",
       "enter": "Enter a tag."
     },
-    "Controls": "Daggerheart Trade"
+    "Controls": "Daggerheart Trade",
+    "Tier": {
+      "own": "Tier",
+      "auto": "From table (remove own)",
+      "set": "Set tier",
+      "tables": "Table tiers",
+      "select": "Select consumables or loot first.",
+      "noTables": "No roll table lists any items.",
+      "hint": "For each table: the highest roll that still counts as tier 1, 2 and 3. Higher rolls are tier 4. A tier set on an item wins."
+    },
+    "Random": {
+      "title": "Randomize prices",
+      "hint": "Rolls new shop prices, replacing earlier shop prices. Tiered entries:",
+      "book": "Use the book's ranges",
+      "done": "prices rolled.",
+      "skipped": "skipped without a tier."
+    }
   }
 }

@@ -3,11 +3,6 @@ import { MODULE_ID, t } from "../constants";
 import { parseAction, type Action } from "../domain/trade";
 import { handle } from "../services/tradeService";
 
-/** Flag keys must not contain dots, so shares travel as a list. */
-const wire = (action: Action): object => action.type === "distribute"
-  ? { type: action.type, shares: Object.entries(action.shares).map(([actorUuid, amounts]) => ({ actorUuid, amounts })) }
-  : action;
-
 const report = (code: string): void => {
   if (code !== "ok") ui.notifications.warn(t(`Trade.error.${code}`));
 };
@@ -16,7 +11,7 @@ export async function send(action: Action): Promise<void> {
   const gm = game.users.activeGM;
   if (!gm) return report("noGM");
   if (gm.isSelf) return report(await handle(action, game.user));
-  await game.user.setFlag(MODULE_ID, "action", { ...wire(action), id: foundry.utils.randomID() });
+  await game.user.setFlag(MODULE_ID, "action", { ...action, id: foundry.utils.randomID() });
 }
 
 interface UserChanges { flags?: Record<string, Record<string, unknown> | undefined> }

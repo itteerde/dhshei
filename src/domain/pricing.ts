@@ -29,8 +29,16 @@ export type PriceSource = "override" | "copy" | "name" | "tier" | "type";
 export interface Priced { readonly price: number | null; readonly source: PriceSource | null }
 export type PriceRule = (subject: PriceSubject, book: PriceBook) => Priced | null;
 
-/** Average of the rulebook's ranges per tier. Remove or change here if they must not be shipped. */
-export const TIER_AVERAGES: Readonly<Record<number, number>> = { 1: 30, 2: 150, 3: 750, 4: 1500 };
+export type Range = readonly [min: number, max: number];
+
+/** The rulebook's price ranges per tier, in coins. Remove or change here if they must not be shipped. */
+export const TIER_RANGES: Readonly<Record<number, Range>> = { 1: [10, 50], 2: [100, 200], 3: [500, 1000], 4: [1000, 2000] };
+export const TIER_AVERAGES: Readonly<Record<number, number>> =
+  Object.fromEntries(Object.entries(TIER_RANGES).map(([tier, [min, max]]) => [tier, Math.floor((min + max) / 2)]));
+
+/** A price in the range, in whole steps of `step` coins. `random` returns [0, 1). */
+export const randomPrice = ([min, max]: Range, random: () => number, step: number): number =>
+  min + Math.floor(random() * (Math.floor((max - min) / step) + 1)) * step;
 
 const nameKey = (type: string, name: string): string => `${type}|${name.trim().toLocaleLowerCase()}`;
 const found = (price: number | null | undefined, source: PriceSource): Priced | null =>

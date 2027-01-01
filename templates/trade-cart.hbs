@@ -24,7 +24,7 @@
   <div class="dhshei-offer {{#if current}}standing{{/if}}" role="status">
     {{#if current}}<small>{{localize "DHSHEI.Trade.openQuote"}} · {{currentBy}}</small><strong>{{current}}</strong>{{else}}<small>{{localize "DHSHEI.Trade.noOffer"}}</small>{{/if}}
   </div>
-  {{#if short}}<p class="dhshei-warning" role="alert">{{localize "DHSHEI.Trade.error.noFunds"}}</p>{{/if}}
+  {{#if fundsShort}}<p class="dhshei-warning" role="alert">{{localize "DHSHEI.Trade.error.noFunds"}}</p>{{/if}}
   {{#if open}}
   <div class="dhshei-row">
     <select name="direction" aria-label="{{localize "DHSHEI.Trade.direction"}}">

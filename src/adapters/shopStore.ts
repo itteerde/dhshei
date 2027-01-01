@@ -2,7 +2,9 @@
  * One JournalEntry per shop, stock in a flag keyed by entry id, so an edit sends only what changed.
  * A shop is a record of references, not an actor full of items.
  */
-import { DEFAULT_FUNDS, MODULE_ID, PAYERS_SETTING } from "../constants";
+import { DEFAULT_FUNDS, MODULE_ID } from "../constants";
+import { stockOrigin } from "./priceStore";
+import { readTierResolver } from "./tierStore";
 import { INITIAL_DEFAULTS, isStockEntry, type Defaults, type Stock } from "../domain/shop";
 
 export const DEFAULTS_SETTING = "shopDefaults";
@@ -15,7 +17,11 @@ export const getShop = (id: string): FoundryJournal | null => listShops().find((
 
 export function readStock(shop: FoundryJournal): Stock {
   const raw = (shop.getFlag(MODULE_ID, "shop") as { entries?: Record<string, unknown> } | undefined)?.entries ?? {};
-  return Object.fromEntries(Object.entries(raw).filter((pair): pair is [string, Stock[string]] => isStockEntry(pair[1])));
+  const tierOf = readTierResolver();
+  return Object.fromEntries(Object.entries(raw)
+    .filter((pair): pair is [string, Stock[string]] => isStockEntry(pair[1]))
+    // Weapons and armor keep the stored tier; others get the current table or GM tier.
+    .map(([id, entry]) => [id, { ...entry, tier: tierOf({ ...entry, origin: stockOrigin(entry) }) }]));
 }
 
 async function folderId(): Promise<string> {
@@ -40,11 +46,6 @@ export function readFunds(shop: FoundryJournal): number | null {
 }
 export const writeFunds = (shop: FoundryJournal, funds: number | null): Promise<unknown> =>
   shop.update({ [`flags.${MODULE_ID}.shop.funds`]: funds });
-
-export const readPayers = (): string[] => {
-  const raw = game.settings.get(MODULE_ID, PAYERS_SETTING);
-  return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
-};
 
 const path = (id: string): string => `flags.${MODULE_ID}.shop.entries.${id}`;
 

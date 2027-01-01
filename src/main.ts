@@ -1,5 +1,6 @@
 import { guardActiveParty } from "./adapters/daggerheart";
 import { PRICES_SETTING, TAGS_SETTING } from "./adapters/priceStore";
+import { TABLE_TIERS_SETTING, TIERS_SETTING, rebuildTableTiers } from "./adapters/tierStore";
 import { clearCatalog } from "./adapters/catalog";
 import { DEFAULTS_SETTING, SEARCHES_SETTING } from "./adapters/shopStore";
 import { ItemPicker } from "./apps/itemPicker";
@@ -8,7 +9,7 @@ import { ShopApp } from "./apps/shopApp";
 import { TradeApp } from "./apps/tradeApp";
 import { registerTradeHooks } from "./net/trade";
 import { VaultSheet } from "./apps/vaultSheet";
-import { LEDGER_SETTING, MODULE_ID, PAYERS_SETTING, SESSION_SETTING, TABLE_SETTING, template } from "./constants";
+import { LEDGER_SETTING, MODULE_ID, RANGES_SETTING, SESSION_SETTING, TABLE_SETTING, template } from "./constants";
 import { registerRequestHooks } from "./net/requests";
 
 Hooks.once("init", () => {
@@ -21,7 +22,13 @@ Hooks.once("init", () => {
   game.settings.register(MODULE_ID, SEARCHES_SETTING, { scope: "world", config: false, type: Array, default: [] });
   game.settings.register(MODULE_ID, SESSION_SETTING, { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, TABLE_SETTING, { scope: "world", config: false, type: Object, default: {} });
-  game.settings.register(MODULE_ID, PAYERS_SETTING, { scope: "world", config: false, type: Array, default: [] });
+  game.settings.register(MODULE_ID, RANGES_SETTING, { scope: "world", config: false, type: Object, default: {} });
+  game.settings.register(MODULE_ID, TIERS_SETTING, { scope: "world", config: false, type: Object, default: {} });
+  game.settings.register(MODULE_ID, TABLE_TIERS_SETTING, { scope: "world", config: false, type: Array, default: [] });
+  Hooks.once("ready", () => void rebuildTableTiers());
+  for (const hook of ["createRollTable", "updateRollTable", "deleteRollTable", "createTableResult", "updateTableResult", "deleteTableResult"]) {
+    Hooks.on(hook, () => void rebuildTableTiers());
+  }
   game.settings.register(MODULE_ID, PRICES_SETTING, { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(MODULE_ID, TAGS_SETTING, { scope: "world", config: false, type: Object, default: {} });
   void foundry.applications.handlebars.loadTemplates([template("browser-facets"), template("browser-chips")]);
@@ -29,7 +36,8 @@ Hooks.once("init", () => {
 
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(hook, (setting: { key: string }) => {
-      if (setting.key !== `${MODULE_ID}.${PRICES_SETTING}` && setting.key !== `${MODULE_ID}.${TAGS_SETTING}`) return;
+      const relevant = [PRICES_SETTING, TAGS_SETTING, TIERS_SETTING, TABLE_TIERS_SETTING].map((k) => `${MODULE_ID}.${k}`);
+      if (!relevant.includes(setting.key)) return;
       ShopApp.refresh();
       TradeApp.refresh();
       // Also when no shop window is open, e.g. while only maintaining prices.
@@ -40,7 +48,7 @@ Hooks.once("init", () => {
 
   Hooks.once("ready", () => TradeApp.refresh());
   for (const hook of ["createSetting", "updateSetting"]) {
-    Hooks.on(hook, (setting: { key: string }) => { if (setting.key === `${MODULE_ID}.${SESSION_SETTING}` || setting.key === `${MODULE_ID}.${PAYERS_SETTING}`) TradeApp.refresh(); });
+    Hooks.on(hook, (setting: { key: string }) => { if (setting.key === `${MODULE_ID}.${SESSION_SETTING}`) TradeApp.refresh(); });
   }
   // Stock and inventories shown at the table must stay current.
   for (const hook of ["updateJournalEntry", "updateActor", "createItem", "updateItem", "deleteItem"]) {

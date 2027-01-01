@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Consumables and loot get tiers from the loot roll tables, or set by the GM; tier prices now apply to them.
+- Randomize shop prices within a range per tier.
+- Payment: the face picks its own actor or the party; replaces the payer list and payout step.
+- Fix: the search cursor jumped to the start at the trading table.
+
 ## 0.8.1
 
 - Fix: the Shops button did nothing, and shops opened when leaving the "$" group.

@@ -62,8 +62,9 @@ describe("trading table", () => {
 });
 
 describe("settlement", () => {
-  const context = { payers: ["Actor.a", "Actor.b"], wealth: { "Actor.a": 100, "Actor.b": 10 }, funds: 50 };
-  const coins = (handfuls: number) => ({ coins: 0, handfuls, bags: 0, chests: 0 });
+  const context = { payers: ["Actor.a", "Actor.p"], wealth: { "Actor.a": 10, "Actor.p": 100 }, funds: 50 };
+  const face: Who = { userName: "Anna", isGM: false, owned: new Set(["Actor.a", "Actor.p"]) };
+  const other: Who = { userName: "Ben", isGM: false, owned: new Set(["Actor.b", "Actor.p"]) };
   const act = (s: Session, action: Action, who: Who) => applyAction(s, action, who, info, () => "k", context);
   const agreed = (amount: number) => {
     let s = run(start, add, anna);
@@ -75,32 +76,22 @@ describe("settlement", () => {
     if (!result.ok) throw new Error(result.code);
     return result.session;
   };
+  const settle = (actorUuid: string): Action => ({ type: "settle", actorUuid });
 
   it("blocks a payout the merchant cannot afford", () => {
     expect(agreed(-60)).toEqual({ ok: false, code: "noFunds" });
   });
-  it("collects confirmed payments until they match", () => {
-    let s = session(40);
-    const pay = (actorUuid: string, n: number): Action => ({ type: "pay", actorUuid, amounts: coins(n) });
-    expect(act(s, pay("Actor.b", 1), anna)).toMatchObject({ code: "denied" });
-    expect(act(s, pay("Actor.b", 2), ben)).toMatchObject({ code: "notEnoughGold" });
-    expect(act(s, pay("Actor.a", 5), anna)).toMatchObject({ code: "tooMuch" });
-    for (const [who, action] of [[anna, pay("Actor.a", 3)], [ben, pay("Actor.b", 1)]] as const) {
-      const result = act(s, action, who);
-      if (!result.ok) throw new Error(result.code);
-      s = result.session;
-    }
-    expect(settled(s, context.payers)).toBe(true);
-    expect(settled(s, ["Actor.a"])).toBe(false);
+  it("lets only the face or the GM choose who pays, if the funds cover it", () => {
+    const s = session(40);
+    expect(act(s, settle("Actor.p"), other)).toMatchObject({ code: "denied" });
+    expect(act(s, settle("Actor.b"), face)).toMatchObject({ code: "denied" });
+    expect(act(s, settle("Actor.a"), face)).toMatchObject({ code: "notEnoughGold" });
+    const done = act(s, settle("Actor.p"), face);
+    expect(done.ok && settled(done.session)).toBe(true);
+    expect(act(s, settle("Actor.p"), gm).ok).toBe(true);
   });
-  it("lets only the distributor's owner share out, exactly once", () => {
-    const first = act(session(-40), { type: "distributor", actorUuid: "Actor.a" }, gm);
-    if (!first.ok) throw new Error(first.code);
-    const share = (n: number): Action => ({ type: "distribute", shares: { "Actor.b": coins(n) } });
-    expect(act(first.session, share(4), ben)).toMatchObject({ code: "denied" });
-    expect(act(first.session, share(3), anna)).toMatchObject({ code: "mismatch" });
-    const done = act(first.session, share(4), anna);
-    expect(done.ok && settled(done.session, context.payers)).toBe(true);
-    if (done.ok) expect(act(done.session, share(4), anna)).toMatchObject({ code: "closed" });
+  it("lets the face choose who receives", () => {
+    const done = act(session(-40), settle("Actor.a"), face);
+    expect(done.ok && done.session.payer).toBe("Actor.a");
   });
 });

@@ -3,10 +3,9 @@ import { enabledDenominations, isInventoryItem, itemTier, operations, readHoldin
 import { getShop, readFunds, readStock } from "../adapters/shopStore";
 import { MODULE_ID } from "../constants";
 import { planDeal, type DealInput } from "../domain/deal";
-import { total } from "../domain/money";
 import type { StockEntry } from "../domain/shop";
 import { price, type Session, type TradeError } from "../domain/trade";
-import type { Holding, ItemSnapshot } from "../domain/transfer";
+import { split, type Holding, type ItemSnapshot } from "../domain/transfer";
 import { appendLedger } from "./transferService";
 
 async function actorOf(uuid: string): Promise<FoundryActor> {
@@ -31,7 +30,7 @@ async function stockItem(entry: StockEntry, unstackable: readonly string[]): Pro
   return { ...made, data: { ...made.data, _stats: { ...stats, compendiumSource: entry.uuid } } };
 }
 
-export async function executeDeal(session: Session, payers: readonly string[], userName: string): Promise<TradeError | "ok"> {
+export async function executeDeal(session: Session, userName: string): Promise<TradeError | "ok"> {
   const shop = getShop(session.shopId);
   if (!shop) return "unavailable";
   // Written in the same batch as the movement, so a deal can never run twice.
@@ -41,12 +40,11 @@ export async function executeDeal(session: Session, payers: readonly string[], u
   const funds = readFunds(shop);
   if (funds !== null && funds + amount < 0) return "noFunds";
 
-  const payments = Object.fromEntries(payers.flatMap((uuid) => {
-    const purse = amount > 0 ? session.payments?.[uuid] : undefined;
-    return purse ? [[uuid, total(purse)]] : [];
-  }));
-  const payouts = amount < 0 ? { ...session.shares } : {};
-
+  const enabled = enabledDenominations();
+  const { payer } = session;
+  if (amount !== 0 && !payer) return "invalid";
+  const payments: Record<string, number> = amount > 0 ? { [payer!]: amount } : {};
+  const payouts = amount < 0 ? { [payer!]: split(-amount, enabled) } : {};
   const uuids = new Set([...session.lines.map((l) => l.actorUuid), ...Object.keys(payments), ...Object.keys(payouts)]);
   const actors = new Map<string, FoundryActor>();
   const holdings = new Map<string, Holding>();
@@ -117,7 +115,7 @@ export async function executeDeal(session: Session, payers: readonly string[], u
 
   const plan = planDeal({
     holdings, sells, buys, payments, payouts,
-    enabled: enabledDenominations(), newId: () => foundry.utils.randomID(),
+    enabled, newId: () => foundry.utils.randomID(),
   });
   if (!plan.ok) return plan.code;
 

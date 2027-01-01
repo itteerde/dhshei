@@ -21,6 +21,12 @@ Vaults, chests and rewards for the Foundryborne Daggerheart system on Foundry VT
 
 The shop sells at the base price and buys at half. The base price is the first of: your own price for the item, that of its compendium original, one with the same name and type, the tier average (weapons, armor), the type default (consumables, loot). Edit them under **Item prices** or with **Edit prices** in the item search; export and import as JSON. New rules go into `src/domain/pricing.ts`.
 
+The **$** controls, like all left controls in Foundry, need an open scene.
+
+## Tiers and random prices
+
+Weapons and armor have their own tier. Consumables and loot take one from the roll table that lists them (by default in quarters of the table; change under **Table tiers**), or the one you set in the item search. **Randomize prices** in a shop rolls new shop prices within a range per tier. The books' ranges are the default.
+
 ## Tags
 
 Tick **Edit prices and tags** in the item search, select items and add or remove tags. **Manage tags** renames, merges and deletes them and marks which ones players see at the trading table (new tags are private). Tags live in world data, not on the items, and are part of the price export.
@@ -29,7 +35,7 @@ Tick **Edit prices and tags** in the item search, select items and add or remove
 
 The GM opens it from a shop, picks the participants and the face. It opens for their owners. Players drag or add items to buy and to sell, both sides send quotes, and only the other side can accept. A cart change voids the open quote. One table at a time.
 
-After agreement the GM drags actors into the payer list (kept per world). Each owner confirms what an actor pays; the deal runs when the sum matches. If the merchant pays, the GM picks an actor whose owner shares out the gold. Sold items join the stock. A merchant starts with 10 chests.
+After agreement, the face's owner (or the GM) presses a button to pay with, or receive into, the face or the active party. Items bought go to the chosen recipients; sold items join the stock. A merchant starts with 10 chests.
 
 Not yet: reversing shop deals from the ledger, shop multipliers, dispositions.
 

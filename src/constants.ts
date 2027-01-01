@@ -9,6 +9,6 @@ export const template = (name: string): string => `modules/${MODULE_ID}/template
 export const t = (key: string): string => game.i18n.localize(`DHSHEI.${key}`);
 export const SESSION_SETTING = "trade";
 export const TABLE_SETTING = "lastTable";
-export const PAYERS_SETTING = "payers";
+export const RANGES_SETTING = "priceRanges";
 /** Starting funds of a merchant: 10 chests, in coins. */
 export const DEFAULT_FUNDS = 10_000;

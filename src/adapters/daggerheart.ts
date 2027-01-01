@@ -32,6 +32,16 @@ export async function guardActiveParty(): Promise<void> {
   }
 }
 
+/** The system's active party, as a UUID. */
+export function activePartyUuid(): string | null {
+  const id = game.settings.get("daggerheart", "ActiveParty");
+  const actor = typeof id === "string" ? game.actors.get(id) : undefined;
+  return actor && !isVault(actor) ? actor.uuid : null;
+}
+
+/** Who can pay for, or receive from, a deal. */
+export const payerUuids = (face: string): string[] => [...new Set([face, activePartyUuid()].filter((u): u is string => !!u))];
+
 export const holders = (): FoundryActor[] => [...game.actors].filter(isHolder);
 export const inventory = (actor: FoundryActor): FoundryItem[] => [...actor.items].filter((i) => INVENTORY_TYPES.includes(i.type));
 export const isInventoryItem = (item: FoundryItem): boolean => INVENTORY_TYPES.includes(item.type);

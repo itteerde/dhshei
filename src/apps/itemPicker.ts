@@ -12,6 +12,10 @@ import { addTags, removeTags } from "../domain/tags";
 import { Browser } from "./browser";
 import { fromInput, unitLabel, toInput } from "./money";
 import { exportPrices, importPrices } from "./priceFile";
+import { readTierData, readTierResolver, rebuildTableTiers, writeTierData } from "../adapters/tierStore";
+import { hasOwnTier, withOwnTier } from "../domain/tiers";
+import { restoreTyping, saveTyping, type TypingState } from "./keepTyping";
+import { editTableTiers } from "./tierDialog";
 import { manageTags } from "./tagDialog";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -43,7 +47,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
       addSelected: ItemPicker.addSelected, addAll: ItemPicker.addAll,
       save: ItemPicker.save, forget: ItemPicker.forget, reload: ItemPicker.reload,
       setPrice: ItemPicker.setPrice, clearPrice: ItemPicker.clearPrice, exportPrices: ItemPicker.exportPrices, importPrices: ItemPicker.importPrices,
-      addTag: ItemPicker.addTag, removeTag: ItemPicker.removeTag, manageTags: ItemPicker.manageTags,
+      addTag: ItemPicker.addTag, removeTag: ItemPicker.removeTag, manageTags: ItemPicker.manageTags, setTier: ItemPicker.setTier, tableTiers: ItemPicker.tableTiers,
     },
   };
   static PARTS = {
@@ -92,7 +96,9 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   override async _prepareContext(options: object) {
     const book = readPriceBook();
     const tagsOf = visibleTags();
-    this.#items = (await loadCatalog()).map((item) => {
+    const tierOf = readTierResolver();
+    this.#items = (await loadCatalog()).map((raw) => {
+      const item = { ...raw, tier: tierOf(raw) };
       const { price, source } = basePrice(item, book);
       return { ...item, price, priceSource: source, tags: tagsOf(item) };
     });
@@ -151,6 +157,15 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #changed(): void {
     void this.render({ parts: ["facets", "results"] });
+  }
+
+  override _preSyncPartState(partId: string, next: HTMLElement, prior: HTMLElement, state: TypingState): void {
+    super._preSyncPartState(partId, next, prior, state);
+    saveTyping(prior, state);
+  }
+  override _syncPartState(partId: string, next: HTMLElement, prior: HTMLElement, state: TypingState): void {
+    super._syncPartState(partId, next, prior, state);
+    restoreTyping(next, state);
   }
 
   async #onChange(field: HTMLInputElement): Promise<void> {
@@ -270,6 +285,15 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static async manageTags(): Promise<void> {
     await manageTags();
   }
+  static async setTier(this: ItemPicker): Promise<void> {
+    const value = this.element.querySelector<HTMLSelectElement>("[name=ownTier]")?.value ?? "";
+    const chosen = this.#selection().filter((i) => !hasOwnTier(i.type));
+    if (!chosen.length) return ui.notifications.warn(t("Tier.select"));
+    await writeTierData(withOwnTier(readTierData(), chosen, value === "" ? null : Number(value)));
+  }
+  static async tableTiers(): Promise<void> {
+    await editTableTiers();
+  }
   static async save(this: ItemPicker): Promise<void> {
     const name = await DialogV2.prompt({
       window: { title: "DHSHEI.Picker.save" },
@@ -289,6 +313,7 @@ export class ItemPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   }
   static async reload(this: ItemPicker): Promise<void> {
     clearCatalog();
+    await rebuildTableTiers();
     await this.render();
   }
 }

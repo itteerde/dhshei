@@ -1,6 +1,4 @@
 /** The shared trading table: cart, quotes, agreement. Amounts are coins; positive means the group pays. */
-import { DENOMINATIONS, isAmount, total, type Purse } from "./money";
-
 export type Side = "buy" | "sell";
 export type Party = "group" | "merchant";
 export type Status = "building" | "quoted" | "agreed" | "done" | "cancelled";
@@ -39,15 +37,13 @@ export interface Session {
   readonly lines: readonly CartLine[];
   readonly quotes: readonly Quote[];
   readonly status: Status;
-  /** Payment step: what each paying actor has confirmed. */
-  readonly payments?: Readonly<Record<string, Purse>>;
-  /** Payout step: the actor whose owner shares out the gold, and the shares. */
-  readonly distributor?: string;
-  readonly shares?: Readonly<Record<string, Purse>>;
+  /** The actor that pays, or receives, once agreed. */
+  readonly payer?: string;
 }
 
 /** What the GM knows beyond the session. */
 export interface TableContext {
+  /** Actors that may pay or receive: the face and, if its owner has it, the party. */
   readonly payers: readonly string[];
   /** Total wealth per actor, in coins. */
   readonly wealth: Readonly<Record<string, number>>;
@@ -61,13 +57,11 @@ export type Action =
   | { readonly type: "quote"; readonly amount: number; readonly revision: number }
   | { readonly type: "accept"; readonly revision: number }
   | { readonly type: "cancel" }
-  | { readonly type: "pay"; readonly actorUuid: string; readonly amounts: Purse }
-  | { readonly type: "distributor"; readonly actorUuid: string }
-  | { readonly type: "distribute"; readonly shares: Readonly<Record<string, Purse>> };
+  | { readonly type: "settle"; readonly actorUuid: string };
 
 export interface Who { readonly userName: string; readonly isGM: boolean; readonly owned: ReadonlySet<string> }
 
-export type TradeError = "denied" | "closed" | "unavailable" | "notEnough" | "invalid" | "stale" | "noQuote" | "noFunds" | "tooMuch" | "mismatch" | "notEnoughGold";
+export type TradeError = "denied" | "closed" | "unavailable" | "notEnough" | "invalid" | "stale" | "noQuote" | "noFunds" | "notEnoughGold";
 export type Outcome = { readonly ok: true; readonly session: Session } | { readonly ok: false; readonly code: TradeError };
 
 const fail = (code: TradeError): Outcome => ({ ok: false, code });
@@ -91,43 +85,19 @@ function inCart(session: Session, side: Side, actorUuid: string, ref: string, ig
 /** The agreed price: positive means the group pays. */
 export const price = (session: Session): number => openQuote(session)?.amount ?? 0;
 
-export const paidSum = (session: Session, payers: readonly string[]): number =>
-  payers.reduce((sum, uuid) => sum + (session.payments?.[uuid] ? total(session.payments[uuid]!) : 0), 0);
-
 /** Whether an agreed deal has everything it needs to be executed. */
-export function settled(session: Session, payers: readonly string[]): boolean {
-  if (session.status !== "agreed") return false;
-  const amount = price(session);
-  if (amount > 0) return paidSum(session, payers) === amount;
-  return amount === 0 || !!session.shares;
-}
+export const settled = (session: Session): boolean =>
+  session.status === "agreed" && (price(session) === 0 || !!session.payer);
 
 function settle(session: Session, action: Action, who: Who, context: TableContext): Outcome {
-  const amount = price(session);
   if (action.type === "cancel") return who.isGM ? ok({ ...session, status: "cancelled" }) : fail("denied");
-  if (action.type === "distributor") {
-    if (!who.isGM) return fail("denied");
-    return amount < 0 && context.payers.includes(action.actorUuid) ? ok({ ...session, distributor: action.actorUuid }) : fail("invalid");
-  }
-  if (action.type === "pay") {
-    if (amount <= 0) return fail("invalid");
-    if (!context.payers.includes(action.actorUuid) || !(who.isGM || who.owned.has(action.actorUuid))) return fail("denied");
-    const own = total(action.amounts);
-    if (own > (context.wealth[action.actorUuid] ?? 0)) return fail("notEnoughGold");
-    const others = paidSum(session, context.payers.filter((u) => u !== action.actorUuid));
-    if (others + own > amount) return fail("tooMuch");
-    return ok({ ...session, payments: { ...session.payments, [action.actorUuid]: action.amounts } });
-  }
-  if (action.type === "distribute") {
-    if (amount >= 0) return fail("invalid");
-    if (!who.isGM && !(session.distributor && who.owned.has(session.distributor))) return fail("denied");
-    if (session.shares) return fail("closed");
-    const entries = Object.entries(action.shares);
-    if (entries.some(([uuid]) => !context.payers.includes(uuid))) return fail("invalid");
-    if (entries.reduce((sum, [, purse]) => sum + total(purse), 0) !== -amount) return fail("mismatch");
-    return ok({ ...session, shares: action.shares });
-  }
-  return fail("closed");
+  const amount = price(session);
+  if (action.type !== "settle" || amount === 0) return fail("closed");
+  const { actorUuid } = action;
+  const allowed = who.isGM || (who.owned.has(session.face) && who.owned.has(actorUuid));
+  if (!context.payers.includes(actorUuid) || !allowed) return fail("denied");
+  if (amount > (context.wealth[actorUuid] ?? 0)) return fail("notEnoughGold");
+  return ok({ ...session, payer: actorUuid });
 }
 
 const changed = (session: Session, lines: readonly CartLine[]): Outcome =>
@@ -202,9 +172,6 @@ export function totals(session: Session) {
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
 
-const parsePurse = (x: unknown): Purse | null =>
-  isRecord(x) && DENOMINATIONS.every((d) => isAmount(x[d])) ? (Object.fromEntries(DENOMINATIONS.map((d) => [d, x[d]])) as Purse) : null;
-
 export function parseAction(x: unknown): Action | null {
   if (!isRecord(x)) return null;
   const { type, side, actorUuid, ref, key, quantity, amount, revision } = x;
@@ -216,21 +183,7 @@ export function parseAction(x: unknown): Action | null {
   if (type === "quote" && int(amount) && int(revision)) return { type, amount: amount as number, revision: revision as number };
   if (type === "accept" && int(revision)) return { type, revision: revision as number };
   if (type === "cancel") return { type };
-  if (type === "distributor" && typeof actorUuid === "string") return { type, actorUuid };
-  if (type === "pay" && typeof actorUuid === "string") {
-    const amounts = parsePurse(x["amounts"]);
-    return amounts && { type, actorUuid, amounts };
-  }
-  if (type === "distribute" && Array.isArray(x["shares"])) {
-    // Sent as a list: actor UUIDs contain dots, which flag keys would split.
-    const shares: Record<string, Purse> = {};
-    for (const share of x["shares"] as unknown[]) {
-      const purse = isRecord(share) ? parsePurse(share["amounts"]) : null;
-      if (!purse || !isRecord(share) || typeof share["actorUuid"] !== "string") return null;
-      shares[share["actorUuid"]] = purse;
-    }
-    return { type, shares };
-  }
+  if (type === "settle" && typeof actorUuid === "string") return { type, actorUuid };
   return null;
 }
 

@@ -6,6 +6,9 @@ import type { CatalogItem } from "../domain/search";
 import { bulkEdit, matchesShopText, newEntries, priceOf, type BulkOperation, type Stock } from "../domain/shop";
 import { askName } from "./askName";
 import { openTableDialog } from "./openTable";
+import { randomPrice } from "../domain/pricing";
+import { askRanges } from "./randomizeDialog";
+import { restoreTyping, saveTyping, type TypingState } from "./keepTyping";
 import { editDefaults } from "./defaultsDialog";
 import { ItemPicker, type PickerTarget } from "./itemPicker";
 import { fromInput, gold, unitLabel, priceStep, toInput } from "./money";
@@ -22,7 +25,7 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       choose: ShopApp.choose, create: ShopApp.create, rename: ShopApp.rename, duplicate: ShopApp.duplicate, destroy: ShopApp.destroy,
       addItems: ShopApp.addItems, defaults: ShopApp.defaults, selectAll: ShopApp.selectAll, selectNone: ShopApp.selectNone,
-      table: ShopApp.table, bulk: ShopApp.bulk, remove: ShopApp.remove, page: ShopApp.page,
+      table: ShopApp.table, randomize: ShopApp.randomize, bulk: ShopApp.bulk, remove: ShopApp.remove, page: ShopApp.page,
     },
   };
   static PARTS = {
@@ -123,6 +126,15 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("drop", (event) => void this.#onDrop(event));
   }
 
+  override _preSyncPartState(partId: string, next: HTMLElement, prior: HTMLElement, state: TypingState): void {
+    super._preSyncPartState(partId, next, prior, state);
+    saveTyping(prior, state);
+  }
+  override _syncPartState(partId: string, next: HTMLElement, prior: HTMLElement, state: TypingState): void {
+    super._syncPartState(partId, next, prior, state);
+    restoreTyping(next, state);
+  }
+
   async #onChange(field: HTMLInputElement): Promise<void> {
     const { select, quantity, price } = field.dataset;
     if (field.name === "funds" || field.name === "unlimitedFunds") {
@@ -194,6 +206,22 @@ export class ShopApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
   static async table(this: ShopApp): Promise<void> {
     if (this.#shopId) await openTableDialog(this.#shopId);
+  }
+  /** New shop prices for the selected rows, or for everything. Untiered entries have no range. */
+  static async randomize(this: ShopApp): Promise<void> {
+    const shop = getShop(this.#shopId);
+    if (!shop) return;
+    const stock = readStock(shop);
+    const ids = this.#selected.size ? [...this.#selected] : Object.keys(stock);
+    const tiered = ids.filter((id) => stock[id] && stock[id].tier !== null);
+    const ranges = await askRanges(tiered.length);
+    if (!ranges) return;
+    const changed = Object.fromEntries(tiered.flatMap((id) => {
+      const range = ranges[stock[id]!.tier!];
+      return range ? [[id, { ...stock[id]!, price: randomPrice(range, Math.random, priceStep()) }]] : [];
+    }));
+    await writeEntries(shop, changed);
+    ui.notifications.info(`${Object.keys(changed).length} ${t("Random.done")} ${ids.length - Object.keys(changed).length} ${t("Random.skipped")}`);
   }
   static async addItems(this: ShopApp): Promise<void> {
     if (this.#shopId) await ItemPicker.open(this.#target());

@@ -36,7 +36,8 @@ declare global {
     delete(): Promise<unknown>;
   }
   interface FoundryIndexEntry { uuid: string; name: string; img: string; type: string; system?: Record<string, unknown> }
-  interface FoundryPack { documentName: string; visible: boolean; title: string; getIndex(options: { fields: string[] }): Promise<Iterable<FoundryIndexEntry>> }
+  interface FoundryPack { documentName: string; visible: boolean; title: string; getIndex(options: { fields: string[] }): Promise<Iterable<FoundryIndexEntry>>; getDocuments(): Promise<FoundryRollTable[]> }
+  interface FoundryRollTable { uuid: string; name: string; results: Iterable<{ range: [number, number]; documentUuid?: string | null }> }
   type Labelled = Record<string, { label?: string }>;
 
   /** v14 operator that deletes a data key. */
@@ -44,6 +45,7 @@ declare global {
 
   const game: {
     journal: FoundryCollection<FoundryJournal>;
+    tables: FoundryCollection<FoundryRollTable>;
     items: FoundryCollection<FoundryItem>;
     packs: FoundryCollection<FoundryPack>;
     folders: FoundryCollection<{ id: string; type: string; getFlag(scope: string, key: string): unknown }>;
@@ -91,6 +93,8 @@ declare global {
     _prepareContext(options: object): Promise<Record<string, unknown>>;
     _onRender(context: object, options: object): Promise<void>;
     _onFirstRender(context: object, options: object): Promise<void>;
+    _preSyncPartState(partId: string, next: HTMLElement, prior: HTMLElement, state: object): void;
+    _syncPartState(partId: string, next: HTMLElement, prior: HTMLElement, state: object): void;
   };
 
   namespace foundry {

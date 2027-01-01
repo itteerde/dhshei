@@ -34,5 +34,10 @@
     <button type="button" data-action="removeTag">{{localize "DHSHEI.Tag.remove"}}</button>
     <button type="button" data-action="manageTags">{{localize "DHSHEI.Tag.manage"}}</button>
   </div>
+  <div class="dhshei-row">
+    <label>{{localize "DHSHEI.Tier.own"}} <select name="ownTier"><option value="">{{localize "DHSHEI.Tier.auto"}}</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+    <button type="button" data-action="setTier">{{localize "DHSHEI.Tier.set"}}</button>
+    <button type="button" data-action="tableTiers">{{localize "DHSHEI.Tier.tables"}}</button>
+  </div>
   {{/if}}
 </header>
