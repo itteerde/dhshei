@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Fix: the Shops button did nothing, and shops opened when leaving the "$" group.
+
 ## 0.8.0
 
 - All windows are behind a "$" control group on the left instead of buttons in the Actors tab.

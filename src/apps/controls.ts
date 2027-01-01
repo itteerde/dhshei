@@ -25,16 +25,11 @@ const ENTRIES: readonly Entry[] = [
   { name: "ledger", title: "Ledger.title", icon: "fa-book", gmOnly: true, open: () => new LedgerApp().render({ force: true }) },
 ];
 
-/** A click on the "$" button itself must not open a window, whatever Foundry calls then. */
-const fromGroupButton = (event: Event | undefined): boolean =>
-  (event?.target as Element | null | undefined)?.closest?.("[data-control]")?.getAttribute("data-control") === MODULE_ID;
-
 export function registerControls(): void {
   Hooks.on("getSceneControlButtons", (controls: Record<string, object>) => {
     const tools = Object.fromEntries(ENTRIES.filter((e) => game.user.isGM || !e.gmOnly).map((entry, order) => [entry.name, {
       name: entry.name, order, title: `DHSHEI.${entry.title}`, icon: `fa-solid ${entry.icon}`, button: true,
-      onChange: (event?: Event) => {
-        if (fromGroupButton(event)) return;
+      onChange: () => {
         void entry.open().catch((error: unknown) => {
           console.error(`${MODULE_ID} | ${entry.name}`, error);
           ui.notifications.error(t("Result.failed"));
@@ -43,7 +38,9 @@ export function registerControls(): void {
     }]));
     controls[MODULE_ID] = {
       name: MODULE_ID, order: 100, title: "DHSHEI.Controls", icon: "fa-solid fa-dollar-sign",
-      visible: true, activeTool: Object.keys(tools)[0], onChange: () => {}, tools,
+      // Deliberately no activeTool: every tool is a one-shot button. Foundry calls an active tool's
+      // onChange when the group is entered or left, and ignores clicks on it.
+      visible: true, tools,
     };
   });
 }
