@@ -5,5 +5,5 @@ export default tseslint.config(
   { ignores: ["dist/", "release/", "coverage/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  { files: ["scripts/**"], languageOptions: { globals: { process: "readonly", console: "readonly" } } },
+  { files: ["scripts/**", "stats.mjs"], languageOptions: { globals: { process: "readonly", console: "readonly" } } },
 );
